@@ -2,9 +2,10 @@
 MadBuilder v4 -> Adianti Framework 8 Model Converter & Auditor.
 
 Converts MadBuilder v4 audit/unit constants in TRecord models to native
-Adianti Framework 8 / Template constants, aligns constant and addAttribute()
-ordering to PessoaExample.php, ensures USERBYATT is commented for the
-default ('userid'), and audits common pitfalls.
+Adianti Framework 8 / Template constants, standardizes comments and
+ordering of constants and parent::addAttribute() calls strictly following
+adianti_persistence/examples/PessoaExample.php, ensures USERBYATT is
+commented for the default ('userid'), and audits common pitfalls.
 
 Usage:
     python convert_models.py --path system/app/model --recursive --dry-run
@@ -33,32 +34,43 @@ UNSUPPORTED_CONSTANTS = {
     "DELETED_BY_UNIT_ID": "TRecord nativo não possui constante automática para unidade no DELETE; use hook onBeforeDelete se necessário.",
 }
 
+# Standard inline comments matching adianti_persistence/examples/PessoaExample.php
+STANDARD_COMMENTS = {
+    "IDPOLICY": "// {max, serial, uuid, uuid7}",
+    "CREATEDBY": "// Auditoria automática de usuário que incluiu o registro",
+    "CREATEDAT": "// Auditoria automática de data e hora de inclusão do registro",
+    "UPDATEDBY": "// Auditoria automática de usuário que alterou o registro",
+    "UPDATEDAT": "// Auditoria automática de data e hora de alteração do registro",
+    "DELETEDBY": "// Auditoria automática de usuário que excluiu o registro (softdelete)",
+    "DELETEDAT": "// Auditoria automática de data e hora de exclusão do registro (softdelete)",
+    "CREATEDIN": "// Grava TSession::getValue('userunitid') no INSERT",
+}
+
 # Canonical order defined by adianti_persistence/examples/PessoaExample.php
 AUDIT_ORDER = [
-    "CREATEDAT",
-    "UPDATEDAT",
-    "DELETEDAT",
     "CREATEDBY",
+    "CREATEDAT",
     "UPDATEDBY",
+    "UPDATEDAT",
     "DELETEDBY",
+    "DELETEDAT",
     "CREATEDIN",
     "USERBYATT",
 ]
 
 AUDIT_GROUPS = [
-    ("CREATEDAT", "UPDATEDAT", "DELETEDAT"),
-    ("CREATEDBY", "UPDATEDBY", "DELETEDBY"),
+    ("CREATEDBY", "CREATEDAT", "UPDATEDBY", "UPDATEDAT", "DELETEDBY", "DELETEDAT"),
     ("CREATEDIN", "USERBYATT"),
 ]
 
 USER_AUDIT_CONSTANTS = {"CREATEDBY", "UPDATEDBY", "DELETEDBY"}
 ALL_AUDIT_CONSTANTS = {
-    "CREATEDAT",
-    "UPDATEDAT",
-    "DELETEDAT",
     "CREATEDBY",
+    "CREATEDAT",
     "UPDATEDBY",
+    "UPDATEDAT",
     "DELETEDBY",
+    "DELETEDAT",
     "CREATEDIN",
 }
 
@@ -92,17 +104,28 @@ def detect_newline(text: str) -> str:
     return "\r\n" if "\r\n" in text else "\n"
 
 
+def format_standard_const_line(indent: str, vis: str, name: str, val: str) -> str:
+    """Formats a constant line matching PessoaExample.php alignment and comment."""
+    comment = STANDARD_COMMENTS.get(name, "")
+    base = f"{indent}{vis}const {name:<10} = '{val}';"
+    return f"{base} {comment}" if comment else base
+
+
 def format_userbyatt_line(indent: str, value: str) -> str:
     """USERBYATT stays commented for default 'userid' and active for non-default values."""
     if value == "userid":
-        return f"{indent}//const USERBYATT  = 'userid';         // 'userid' (padrão) | 'login' | 'usercustomcode'"
-    return f"{indent}const USERBYATT  = '{value}'; // 'userid' (padrão) | 'login' | 'usercustomcode'"
+        return f"{indent}//const USERBYATT  = 'userid';       // 'userid' (padrão) | 'login' | 'usercustomcode'"
+    return f"{indent}const USERBYATT  = '{value}';       // 'userid' (padrão) | 'login' | 'usercustomcode'"
 
 
-def parse_constants(lines: list[str]) -> tuple[dict[str, tuple[int, str]], int | None]:
-    """Returns (active_consts, commented_userbyatt_idx)."""
-    found: dict[str, tuple[int, str]] = {}
-    commented_userbyatt_idx: int | None = None
+def parse_constants(lines: list[str]) -> tuple[dict[str, tuple[int, str, str, str]], tuple[int, str, str] | None]:
+    """
+    Returns:
+      - active_consts: name -> (line_idx, value, indent, vis)
+      - commented_userbyatt: (line_idx, value, indent) or None
+    """
+    found: dict[str, tuple[int, str, str, str]] = {}
+    commented_userbyatt: tuple[int, str, str] | None = None
     in_block_comment = False
 
     for idx, line in enumerate(lines):
@@ -116,35 +139,61 @@ def parse_constants(lines: list[str]) -> tuple[dict[str, tuple[int, str]], int |
                 in_block_comment = True
             continue
         if stripped.startswith("//"):
-            if COMMENTED_USERBYATT_RE.match(line) and commented_userbyatt_idx is None:
-                commented_userbyatt_idx = idx
+            m_ub = COMMENTED_USERBYATT_RE.match(line)
+            if m_ub and commented_userbyatt is None:
+                commented_userbyatt = (idx, m_ub.group("val"), m_ub.group("indent"))
             continue
         if stripped.startswith("#") or stripped.startswith("*"):
             continue
 
         match = CONST_LINE_RE.match(line)
         if match:
-            found[match.group("name")] = (idx, match.group("val"))
+            found[match.group("name")] = (
+                idx,
+                match.group("val"),
+                match.group("indent"),
+                match.group("vis") or "",
+            )
 
-    return found, commented_userbyatt_idx
+    return found, commented_userbyatt
 
 
 def get_audit_positions(
-    active_consts: dict[str, tuple[int, str]],
-    commented_userbyatt_idx: int | None,
+    active_consts: dict[str, tuple[int, str, str, str]],
+    commented_userbyatt: tuple[int, str, str] | None,
 ) -> dict[str, int]:
     positions: dict[str, int] = {}
     for name in AUDIT_ORDER:
         if name in active_consts:
             positions[name] = active_consts[name][0]
-        elif name == "USERBYATT" and commented_userbyatt_idx is not None:
-            positions["USERBYATT"] = commented_userbyatt_idx
+        elif name == "USERBYATT" and commented_userbyatt is not None:
+            positions["USERBYATT"] = commented_userbyatt[0]
     return positions
 
 
-def is_in_canonical_order(positions: dict[str, int]) -> bool:
-    ordered_indices = [positions[name] for name in AUDIT_ORDER if name in positions]
-    return ordered_indices == sorted(ordered_indices)
+def is_in_canonical_layout(lines: list[str], positions: dict[str, int]) -> bool:
+    """Checks both strict order and expected blank-line separation between AUDIT_GROUPS."""
+    present_order = [name for name in AUDIT_ORDER if name in positions]
+    indices = [positions[name] for name in present_order]
+    if indices != sorted(indices):
+        return False
+
+    # Also verify grouping: items in group 1 are adjacent, and separated from group 2 by 1 blank line
+    g1 = [positions[n] for n in AUDIT_GROUPS[0] if n in positions]
+    g2 = [positions[n] for n in AUDIT_GROUPS[1] if n in positions]
+
+    for a, b in zip(g1, g1[1:]):
+        if b != a + 1:
+            return False
+    for a, b in zip(g2, g2[1:]):
+        if b != a + 1:
+            return False
+    if g1 and g2:
+        # Must be separated by a single blank line (g2[0] == g1[-1] + 2 and line between is blank)
+        if g2[0] != g1[-1] + 2 or lines[g1[-1] + 1].strip() != "":
+            return False
+
+    return True
 
 
 def collapse_extra_blank_lines(lines: list[str]) -> list[str]:
@@ -165,7 +214,7 @@ def reorder_audit_block(
     lines: list[str],
     positions: dict[str, int],
 ) -> list[str]:
-    """Reorders existing audit constant lines into PessoaExample.php order."""
+    """Reorders existing audit constant lines into PessoaExample.php order and grouping."""
     if len(positions) < 2:
         return lines
 
@@ -198,6 +247,9 @@ def reorder_audit_block(
             new_lines.extend(block)
             inserted = True
         if idx in indices_to_remove:
+            continue
+        # Drop orphaned blank lines inside the old moved audit span
+        if anchor_idx < idx < max_idx and line.strip() == "":
             continue
         new_lines.append(line)
 
@@ -233,15 +285,16 @@ def find_construct_range(lines: list[str]) -> tuple[int, int] | None:
 
 def reorder_add_attributes(
     lines: list[str],
-    existing_consts: dict[str, tuple[int, str]],
+    existing_consts: dict[str, tuple[int, str, str, str]],
 ) -> tuple[list[str], bool, str | None]:
     """
     Reorders single-line parent::addAttribute() calls in __construct() to match
     PessoaExample.php:
-      1. CREATEDIN column (if any) + other FK columns (*_id)
+      1. Domain FK columns (*_id, excluding CREATEDIN and user audit columns)
       2. Regular columns (original relative order preserved)
-      3. Timestamp / soft delete columns (CREATEDAT, UPDATEDAT, DELETEDAT)
-      4. User audit columns (CREATEDBY, UPDATEDBY, DELETEDBY)
+      3. CREATEDIN column (e.g. system_unit_id)
+      4. Timestamp / soft delete columns (CREATEDAT, UPDATEDAT, DELETEDAT)
+      5. User audit columns (CREATEDBY, UPDATEDBY, DELETEDBY)
     """
     bounds = find_construct_range(lines)
     if bounds is None:
@@ -258,7 +311,6 @@ def reorder_add_attributes(
         if "addAttribute(" in line:
             m = SIMPLE_ADD_ATTR_LINE_RE.match(line)
             if not m:
-                # Multi-line addAttribute (e.g., Reader/Writer closures): skip safely
                 return (
                     lines,
                     False,
@@ -285,15 +337,15 @@ def reorder_add_attributes(
 
     def sort_key(item: tuple[int, str, str]) -> tuple[int, int]:
         orig_idx, col, _ = item
+        if createdin_col and col == createdin_col:
+            return (2, orig_idx)
         if col in ts_set:
             return (3, ts_cols.index(col))
         if col in user_set:
             return (4, user_cols.index(col))
-        if createdin_col and col == createdin_col:
-            return (0, orig_idx)
         if col.endswith("_id"):
-            return (1, orig_idx)
-        return (2, orig_idx)
+            return (0, orig_idx)
+        return (1, orig_idx)
 
     sorted_entries = sorted(attr_entries, key=sort_key)
     if [e[1] for e in sorted_entries] == [e[1] for e in attr_entries]:
@@ -312,7 +364,6 @@ def reorder_add_attributes(
             inserted = True
         if idx in indices_to_remove:
             continue
-        # Drop orphaned blank lines that were solely separating old addAttribute() groups
         if anchor_idx < idx < last_attr_idx and line.strip() == "":
             continue
         new_lines.append(line)
@@ -345,7 +396,7 @@ def process_file(
     ends_with_newline = raw.endswith("\n")
     lines = raw.splitlines()
 
-    existing_consts, commented_userbyatt_idx = parse_constants(lines)
+    existing_consts, commented_userbyatt = parse_constants(lines)
     inferred_userbyatt: str | None = None
     in_block_comment = False
 
@@ -383,36 +434,62 @@ def process_file(
                 )
                 continue
 
+            indent = match.group("indent")
             vis = match.group("vis") or ""
-            new_line = (
-                f"{match.group('indent')}{vis}const {new_name}"
-                f"{match.group('eq')}{match.group('quote')}{match.group('val')}"
-                f"{match.group('quote')}{match.group('rest')}"
-            )
-            lines[idx] = new_line
-            existing_consts[new_name] = (idx, match.group("val"))
+            val = match.group("val")
+            lines[idx] = format_standard_const_line(indent, vis, new_name, val)
+            existing_consts[new_name] = (idx, val, indent, vis)
             existing_consts.pop(old_name, None)
             result["changes"].append(
-                f"Linha {idx + 1}: {old_name} -> {new_name} ('{match.group('val')}')"
+                f"Linha {idx + 1}: {old_name} -> {new_name} ('{val}')"
             )
             if suggested_att and inferred_userbyatt is None:
                 inferred_userbyatt = suggested_att
 
-    # Pass 2: Normalize existing active USERBYATT = 'userid' -> commented, or insert if missing
+    # Pass 2: Standardize comments & formatting on existing IDPOLICY and audit constants
+    comments_updated = 0
+    for const_name in ("IDPOLICY", *ALL_AUDIT_CONSTANTS):
+        if const_name in existing_consts:
+            c_idx, c_val, c_indent, c_vis = existing_consts[const_name]
+            expected = format_standard_const_line(c_indent, c_vis, const_name, c_val)
+            if lines[c_idx] != expected:
+                lines[c_idx] = expected
+                comments_updated += 1
+
+    if comments_updated:
+        result["changes"].append(
+            f"Padronizados formato e comentários de {comments_updated} constante(s) conforme PessoaExample.php"
+        )
+
+    # Pass 3: Normalize USERBYATT (commented for default 'userid', standard comment) or insert if missing
     if "USERBYATT" in existing_consts:
-        ub_idx, ub_val = existing_consts["USERBYATT"]
+        ub_idx, ub_val, ub_indent, _ = existing_consts["USERBYATT"]
         desired_val = forced_userbyatt or ub_val
-        if desired_val == "userid":
-            indent_match = re.match(r"^([ \t]*)", lines[ub_idx])
-            indent = indent_match.group(1) if indent_match else "    "
-            lines[ub_idx] = format_userbyatt_line(indent, "userid")
+        expected_ub = format_userbyatt_line(ub_indent, desired_val)
+        if lines[ub_idx] != expected_ub:
+            lines[ub_idx] = expected_ub
+            if desired_val == "userid":
+                result["changes"].append(
+                    f"Linha {ub_idx + 1}: const USERBYATT = 'userid' comentada conforme PessoaExample.php"
+                )
+            else:
+                result["changes"].append(
+                    f"Linha {ub_idx + 1}: padronizado comentário de const USERBYATT = '{desired_val}'"
+                )
+            existing_consts, commented_userbyatt = parse_constants(lines)
+    elif commented_userbyatt is not None:
+        ub_idx, ub_val, ub_indent = commented_userbyatt
+        desired_val = forced_userbyatt or ub_val
+        expected_ub = format_userbyatt_line(ub_indent, desired_val)
+        if lines[ub_idx] != expected_ub:
+            lines[ub_idx] = expected_ub
             result["changes"].append(
-                f"Linha {ub_idx + 1}: const USERBYATT = 'userid' comentada (padrão explícito)"
+                f"Linha {ub_idx + 1}: padronizado formato/comentário de //const USERBYATT"
             )
-            existing_consts, commented_userbyatt_idx = parse_constants(lines)
+            existing_consts, commented_userbyatt = parse_constants(lines)
 
     active_user_consts = [c for c in USER_AUDIT_CONSTANTS if c in existing_consts]
-    has_any_userbyatt = ("USERBYATT" in existing_consts) or (commented_userbyatt_idx is not None)
+    has_any_userbyatt = ("USERBYATT" in existing_consts) or (commented_userbyatt is not None)
 
     if active_user_consts and not has_any_userbyatt and add_userbyatt:
         target_att = forced_userbyatt or inferred_userbyatt or "userid"
@@ -429,31 +506,31 @@ def process_file(
         result["changes"].append(
             f"Linha {last_idx + 2}: adicionada USERBYATT = '{target_att}' ({mode_desc})"
         )
-        existing_consts, commented_userbyatt_idx = parse_constants(lines)
+        existing_consts, commented_userbyatt = parse_constants(lines)
 
-    # Pass 3: Reorder audit constants to match PessoaExample.php
+    # Pass 4: Reorder audit constants to match PessoaExample.php layout
     if reorder:
-        positions = get_audit_positions(existing_consts, commented_userbyatt_idx)
-        if len(positions) >= 2 and not is_in_canonical_order(positions):
+        positions = get_audit_positions(existing_consts, commented_userbyatt)
+        if len(positions) >= 2 and not is_in_canonical_layout(lines, positions):
             lines = reorder_audit_block(lines, positions)
             present_order = [n for n in AUDIT_ORDER if n in positions]
             result["changes"].append(
                 "Reordenadas constantes de auditoria conforme PessoaExample.php: "
                 + " -> ".join(present_order)
             )
-            existing_consts, commented_userbyatt_idx = parse_constants(lines)
+            existing_consts, commented_userbyatt = parse_constants(lines)
 
-    # Pass 4: Reorder parent::addAttribute() calls in __construct()
+    # Pass 5: Reorder parent::addAttribute() calls in __construct()
     if reorder and reorder_attributes:
         lines, attr_reordered, attr_warn = reorder_add_attributes(lines, existing_consts)
         if attr_reordered:
             result["changes"].append(
-                "Reordenados parent::addAttribute() em __construct() conforme PessoaExample.php (FKs -> campos -> timestamps -> auditoria)"
+                "Reordenados parent::addAttribute() em __construct() conforme PessoaExample.php (FKs -> campos -> CREATEDIN -> timestamps -> auditoria)"
             )
         if attr_warn:
             result["warnings"].append(attr_warn)
 
-    # Pass 5: Audits (DELETEDBY without DELETEDAT, and missing addAttribute)
+    # Pass 6: Audits (DELETEDBY without DELETEDAT, and missing addAttribute)
     if "DELETEDBY" in existing_consts and "DELETEDAT" not in existing_consts:
         result["warnings"].append(
             "Constante DELETEDBY definida sem DELETEDAT: no Adianti 8, DELETEDBY só é preenchido quando Soft Delete (DELETEDAT) está ativo."
@@ -480,7 +557,7 @@ def process_file(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Converte, ordena (padrão PessoaExample.php) e audita Models do MadBuilder v4 para Adianti Framework 8."
+        description="Converte, padroniza comentários, ordena (padrão PessoaExample.php) e audita Models do MadBuilder v4 para Adianti Framework 8."
     )
     parser.add_argument(
         "--path",
