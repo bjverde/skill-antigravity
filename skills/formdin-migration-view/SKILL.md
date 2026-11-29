@@ -9,7 +9,7 @@ description: Guia completo de migração de telas legadas (modulos/*) para Adian
 > Esta skill guia o Agente de IA na reescrita de telas legadas contidas na pasta `modulos/` do FormDin4 para o padrão de Views (`TPage`, `BootstrapFormBuilder`, `TDataGrid`) do Adianti Framework, mapeando precisamente cada controle e redirecionamento de evento.
 
 > [!IMPORTANT]
-> Nunca mantenha regras de negócio ou consultas SQL diretas na View: delegue a busca para as Controllers ([formdin-migration-controller](../formdin-migration-controller/SKILL.md)), estilize campos conforme [adianti-form-field-style](../adianti-form-field-style/SKILL.md) e configure colunas/transformers conforme [adianti-datagrid](../adianti-datagrid/SKILL.md).
+> Nunca mantenha regras de negócio ou consultas SQL diretas na View: delegue a busca para as Controllers ([formdin-migration-controller](../formdin-migration-controller/SKILL.md)), aplique o estilo de código de campos conforme [adianti-form-field-style](../adianti-form-field-style/SKILL.md), configure formulários/componentes conforme [adianti-form](../adianti-form/SKILL.md) e colunas/transformers conforme [adianti-datagrid](../adianti-datagrid/SKILL.md).
 
 ---
 
@@ -96,7 +96,7 @@ class DetalharOrgaoView extends TPage
         $this->form = new BootstrapFormBuilder('form_DetalhesOrgao');
         $this->form->setFormTitle("Detalhes da Unidade");
 
-        // Campos do Formulário (Somente Leitura) - Siga a skill adianti-form-field-style
+        // Campos do Formulário (Somente Leitura) - Estilo: adianti-form-field-style | Componentes: adianti-form
         $icodigo = new THidden('ICODIGO');
         
         $ssigla = new TEntry('SSIGLA');
@@ -205,7 +205,7 @@ class DetalharOrgaoView extends TPage
 ## 🏁 Checklist de Conversão de Views
 - [ ] A view foi convertida em uma classe que estende `TPage` (ou `TWindow` se for popup)?
 - [ ] Os campos legados foram remapeados conforme a tabela De/Para de inputs?
-- [ ] Os novos campos do formulário foram declarados seguindo o estilo da skill **`adianti-form-field-style`**?
+- [ ] Os novos campos do formulário foram declarados seguindo o estilo da skill **`adianti-form-field-style`** e os componentes/validações de **`adianti-form`**?
 - [ ] Componentes de Datagrid estão usando `BootstrapDatagridWrapper` para renderização elegante?
 - [ ] Todas as colunas visíveis possuem ordenação e transformers de formatação apropriados?
 - [ ] A lógica de navegação foi removida de scripts legados e implementada via `TAction` e métodos da classe?

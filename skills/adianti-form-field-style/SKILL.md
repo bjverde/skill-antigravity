@@ -2,13 +2,15 @@
 name: adianti-form-field-style
 description: >
   Padroniza o estilo de código na criação de campos de formulário no Adianti Framework.
-  Define dois padrões de organização: FormDin (Padrão/Default) e Adianti (Sob demanda).
+  Define dois padrões de organização: FormDin (Padrão/Default com TFormDinLabelField) e Adianti (Sob demanda).
+  TRIGGER: estilo de código, padrão FormDin, padrão Adianti, TFormDinLabelField, getObjTLabel,
+  form field style, organização de campos, declarar campos.
 ---
 
 # Skill: Estilo de Código para Campos de Formulário (Adianti)
 
 > [!NOTE]
-> Esta skill define o padrão de escrita e organização de código para a instanciação e configuração de campos de formulários (`TEntry`, `TCombo`, `TDate`, etc.) em classes `Form.php` e filtros de `List.php`.
+> Esta skill define o padrão de escrita e organização de código para a instanciação e configuração de campos de formulários (`TEntry`, `TCombo`, `TDate`, etc.) em classes `Form.php`, filtros de `List.php` e telas migradas do FormDin. Para o catálogo completo de componentes, máscaras, validações e ciclo CRUD, consulte [adianti-form](../adianti-form/SKILL.md).
 
 ## 📐 Padrões Aceitos
 
@@ -82,9 +84,9 @@ Agrupe as operações por tipo de configuração:
         $sigla = new TEntry('sigla');
         $codigo_ibge = new TEntry('codigo_ibge');
 
-        $nome->addValidation("Nome", new TRequiredValidator()); 
-        $sigla->addValidation("Sigla", new TRequiredValidator()); 
-        $codigo_ibge->addValidation("Código IBGE", new TRequiredValidator()); 
+        $nome->addValidation("Nome", new TRequiredValidator());
+        $sigla->addValidation("Sigla", new TRequiredValidator());
+        $codigo_ibge->addValidation("Código IBGE", new TRequiredValidator());
 
         $id->setEditable(false);
         $sigla->setMaxLength(2);

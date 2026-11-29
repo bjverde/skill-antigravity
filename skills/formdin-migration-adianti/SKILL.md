@@ -59,7 +59,7 @@ A migração de qualquer módulo ou sistema legado deve seguir rigorosamente a o
 1. Ative a skill [**formdin-migration-view**](../formdin-migration-view/SKILL.md).
 2. Localize as telas legadas sob a pasta `modulos/` legado.
 3. Crie as novas páginas Adianti que estendem `TPage` (ou `TWindow` se forem popups) na pasta `<pasta_de_destino>/app/control/<nome_modulo>/views/`.
-4. Substitua os componentes do formulário FormDin pelos equivalentes Bootstrap do Adianti (`BootstrapFormBuilder`, `TEntry`, `TCombo`, etc.).
+4. Substitua os componentes do formulário FormDin pelos equivalentes Bootstrap do Adianti (`BootstrapFormBuilder`, `TEntry`, `TCombo`, etc.) seguindo [**adianti-form**](../adianti-form/SKILL.md) e o estilo de código de [**adianti-form-field-style**](../adianti-form-field-style/SKILL.md).
 5. Redirecione os eventos (`switch($acao)`) usando o sistema de `TAction` nativo.
 6. Use `BootstrapDatagridWrapper` para grids sofisticadas e aplique a formatação correta de colunas com a skill [**adianti-datagrid**](../adianti-datagrid/SKILL.md).
 

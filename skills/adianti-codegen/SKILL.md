@@ -19,7 +19,8 @@ description: >
 | **Banco de Dados** | Usar sempre `Constantes::DATABASE_MAIN` | — |
 | **Componentes de UI** | `BootstrapFormBuilder` (Form) e `BootstrapDatagridWrapper` (List) | — |
 | **Texto / FK / Datas** | `TEntry`, `TDBCombo`, `TDate` ou `TDateTime` (filtros de data De/Até em `List.php`) | [adianti-datagrid](../adianti-datagrid/SKILL.md) |
-| **Configuração de Campos** | Agrupar configurações junto à instância do campo (Padrão FormDin default) | [adianti-form-field-style](../adianti-form-field-style/SKILL.md) |
+| **Estilo de Código dos Campos** | Agrupar configurações junto à instância do campo (Padrão FormDin default vs Adianti sob demanda) | [adianti-form-field-style](../adianti-form-field-style/SKILL.md) |
+| **Formulários e Componentes** | `BootstrapFormBuilder`, máscaras, validações, `TDB*`, uploads e ciclo CRUD (`onSave`/`onEdit`) | [adianti-form](../adianti-form/SKILL.md) |
 | **Colunas e DataGrid** | Ordenação obrigatória (`onReload`), datas BR, paginação, transformers e ações | [adianti-datagrid](../adianti-datagrid/SKILL.md) |
 | **Validação `NOT NULL`** | Aplicar `$field->addValidation("Label", new TRequiredValidator());` junto da criação do campo | — |
 | **Metadados de Registro** | Incluir `include_info_registro_*.php` (`form`, `grid`, `search`) para rastreabilidade | — |
@@ -148,7 +149,7 @@ class <Nome>Form extends TPage
         $pk = new TEntry(self::$primaryKey);
         $pk->setEditable(false);
 
-        // --- DEFINIÇÃO E CONFIGURAÇÃO DOS CAMPOS (Siga a skill adianti-form-field-style) ---
+        // --- DEFINIÇÃO E CONFIGURAÇÃO DOS CAMPOS (Estilo: adianti-form-field-style | Componentes: adianti-form) ---
         // Exemplo:
         // $nome = new TEntry('nome');
         // $nome->addValidation("Nome", new TRequiredValidator()); // Se for NOT NULL no banco
@@ -216,7 +217,7 @@ Após a geração das telas (List & Form), você **DEVE obrigatoriamente** reali
 ## 🏁 Checklist de Conclusão
 
 - [ ] As classes `<Nome>List` e `<Nome>Form` estendem `TPage` e usam `Constantes::DATABASE_MAIN`?
-- [ ] Todos os campos seguem o estilo de [adianti-form-field-style](../adianti-form-field-style/SKILL.md) e campos `NOT NULL` têm `TRequiredValidator`?
+- [ ] Todos os campos seguem o estilo de [adianti-form-field-style](../adianti-form-field-style/SKILL.md), os componentes/validações de [adianti-form](../adianti-form/SKILL.md) e campos `NOT NULL` têm `TRequiredValidator`?
 - [ ] Filtros de data De/Até, colunas, paginação e ações em `List.php` seguem [adianti-datagrid](../adianti-datagrid/SKILL.md)?
 - [ ] Os includes `include_info_registro_form.php`, `include_info_registro_grid.php` e `include_info_registro_search.php` foram adicionados?
 - [ ] Foram gerados os registros de permissão (`adianti-permission`) e a entrada no menu (`adianti-menuxml`)?
