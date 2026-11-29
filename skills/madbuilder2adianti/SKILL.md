@@ -109,10 +109,11 @@ python .agent/skills/madbuilder2adianti/scripts/convert_models.py --path "system
 | `--dry-run` | Apenas simula e exibe o relatório de mudanças e alertas, sem modificar arquivos. |
 | `--userbyatt` | Define explicitamente o valor de `USERBYATT` (`userid` inserida comentada; `login` ou `usercustomcode` inserida ativa). |
 | `--no-add-userbyatt` | Não insere `USERBYATT` automaticamente quando ela estiver ausente. |
-| `--no-reorder` | Não reordena as constantes de auditoria para a ordem de `PessoaExample.php`. |
+| `--no-reorder` | Não reordena constantes nem `parent::addAttribute()`. |
+| `--no-reorder-attributes` | Mantém a reordenação das constantes, mas não reordena `parent::addAttribute()` em `__construct()`. |
 
 > [!TIP]
-> O script **ignora linhas comentadas** (exceto reconhecer `//const USERBYATT` para não duplicar), **preserva as quebras de linha originais** (`CRLF`/`LF`), **reordena as constantes de auditoria na ordem de `PessoaExample.php`** e emite alertas automáticos quando detectar:
+> O script **ignora linhas comentadas** (exceto reconhecer `//const USERBYATT` para não duplicar), **comenta automaticamente** `const USERBYATT = 'userid';` quando já existir ativa com o valor padrão, **preserva as quebras de linha originais** (`CRLF`/`LF`), **reordena as constantes de auditoria e os `parent::addAttribute()` simples conforme `PessoaExample.php`** (pulando `addAttribute` multi-linha com callbacks por segurança) e emite alertas automáticos quando detectar:
 > - `DELETEDBY` declarado sem `DELETEDAT`;
 > - Colunas de auditoria ausentes em `parent::addAttribute(...)`;
 > - Constantes de unidade sem equivalente nativo (`UPDATED_BY_UNIT_ID`, `DELETED_BY_UNIT_ID`);
