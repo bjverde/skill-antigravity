@@ -36,8 +36,22 @@ return [
     'type' => "mysql",
     'prep' => "1",
     'char' => "utf8mb4",
-    'zone' => "America/Sao_Paulo"
+    'zone' => "America/Sao_Paulo",
+    'slog' => "SystemSqlLogService" // Opcional (Template): registra SQLs em system_sql_log
 ];
+```
+
+> [!TIP]
+> **Log global de SQL por banco (`slog` — Cap. 6.5.5):** adicionar `'slog' => "SystemSqlLogService"` no arquivo de conexão ativa o registro automático de comandos SQL na tabela `system_sql_log` para aquela base específica. Também é possível informar uma classe customizada que implemente `AdiantiLoggerInterface` (método `write($message)`).
+
+### Conexão Dinâmica Multi-database por Unidade (Template — Cap. 6.3.2)
+
+Quando `multiunit => '1'` e `multi_database => '1'` estiverem ativos em `app/config/application.php`, a unidade selecionada no login disponibiliza `TSession::getValue('unit_database')` e o conector dinâmico `app/config/unit_database.php`:
+
+```php
+// Ambas as formas conectam ao banco vinculado à unidade logada
+TTransaction::open(TSession::getValue('unit_database'));
+TTransaction::open('unit_database');
 ```
 
 ```php
@@ -232,6 +246,14 @@ TDatabase::clearData($conn, 'city', TCriteria::create(['state_id' => 99]));
 
 // Comando SQL arbitrário
 TDatabase::execute($conn, 'UPDATE product SET sale_price = sale_price * 1.3');
+
+// Consulta SQL parametrizada com Prepared Statements (Cap. 4.10.2)
+// Assinatura: getData($conn, $query, $mapping = null, $prepared_values = null, ?Closure $action = null)
+$query = "SELECT cs.id AS 'id', cs.name AS 'name', ct.name AS 'category_name'
+            FROM customer cs, category ct
+           WHERE cs.category_id = ct.id AND cs.city_id = :city_id";
+
+$rows = TDatabase::getData($conn, $query, null, ['city_id' => $city_id]);
 
 TTransaction::close();
 ```

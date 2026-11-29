@@ -368,3 +368,81 @@ $skills = Customer::find(1)->belongsToMany('Skill');
 $skills = Customer::find(1)
                   ->belongsToMany('Skill', 'CustomerSkill', 'customer_id', 'skill_id');
 ```
+
+---
+
+## 9. Models sobre Views SQL (Cap. 4.10.3)
+
+Para relatórios ou listagens que exigem múltiplos `JOIN`s, subqueries ou agregações complexas, o livro recomenda criar uma **View** no banco de dados e mapear uma classe `TRecord` somente leitura sobre ela — evitando espalhar SQL manual no código PHP:
+
+```sql
+CREATE VIEW view_sales AS
+SELECT id, name, email, city_id, category_id,
+       (SELECT SUM(total) FROM sale WHERE customer_id = customer.id) AS total,
+       (SELECT MAX(date)  FROM sale WHERE customer_id = customer.id) AS last_date
+  FROM customer;
+```
+
+```php
+// app/model/ViewSales.php
+class ViewSales extends TRecord
+{
+    const TABLENAME  = 'view_sales';
+    const PRIMARYKEY = 'id';
+    const IDPOLICY   = 'max';
+
+    public function __construct($id = NULL, $callObjectLoad = TRUE)
+    {
+        parent::__construct($id, $callObjectLoad);
+        parent::addAttribute('name');
+        parent::addAttribute('email');
+        parent::addAttribute('city_id');
+        parent::addAttribute('category_id');
+        parent::addAttribute('total');
+        parent::addAttribute('last_date');
+    }
+}
+```
+
+> [!NOTE]
+> Models sobre Views são **somente leitura**: não defina constantes de escrita/auditoria (`CREATEDAT`, `UPDATEDAT`, `DELETEDAT`, `CREATEDBY`, etc.) nem execute `store()`/`delete()`.
+
+---
+
+## 10. Log de Alterações por Model (`SystemChangeLogTrait` — Cap. 6.5.6)
+
+No Template, o log de histórico de mudanças (`system_change_log` — valor antigo vs. valor novo por coluna) é habilitado individualmente em cada Model que exige auditoria detalhada:
+
+```php
+class SystemProgram extends TRecord
+{
+    const TABLENAME  = 'system_program';
+    const PRIMARYKEY = 'id';
+    const IDPOLICY   = 'max';
+
+    use SystemChangeLogTrait;
+}
+```
+
+> [!CAUTION]
+> **Conflito com Hook Methods:** `SystemChangeLogTrait` implementa `onBeforeStore($object)`, `onAfterStore($object)` e `onAfterDelete($object)`. Se a Model também precisar implementar um desses hooks, use **alias de Trait** para não silenciar o log:
+>
+> ```php
+> use SystemChangeLogTrait {
+>     onBeforeStore as traitOnBeforeStore;
+> }
+>
+> public function onBeforeStore($object)
+> {
+>     $this->traitOnBeforeStore($object); // preserva o registro de log
+>     // sua regra customizada aqui
+> }
+> ```
+
+---
+
+## 11. Constantes Opcionais de `TRecord`: Cache (`CACHECONTROL`) e Sequence (`SEQUENCE`)
+
+- **`const CACHECONTROL = 'TAPCache';`** *(ou outra classe que implemente `AdiantiCacheInterface`)*: habilita cache transparente de objetos carregados por chave primária (ideal para tabelas de domínio muito lidas e raramente alteradas; o `TRecord` atualiza/remove a chave no `store()` e `delete()`).
+- **`const SEQUENCE = 'minha_tabela_seq';`**: define explicitamente o nome da sequence em bancos como PostgreSQL ou Oracle quando `IDPOLICY = 'serial'` e o nome difere do padrão `<tabela>_<pk>_seq` (ou `<tabela>_seq` no Oracle).
+

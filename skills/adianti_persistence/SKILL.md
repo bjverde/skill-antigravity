@@ -13,9 +13,9 @@ Leia o arquivo específico abaixo apenas quando a tarefa exigir detalhes avança
 
 | Quando consultar | Arquivo de Referência |
 | :--- | :--- |
-| Conexões multi-banco, `openFake`, PDO/Prepared Statements manuais, `TDatabase` (DDL/DML) e Logs (`TLogger*`, `setLoggerFunction`, `dump`) | [connections_transactions.md](./references/connections_transactions.md) |
-| Filtros avançados (`TCriteria`/`TFilter`, `OR`, `BETWEEN`, `IN`, `NOESC:`), `select()`, paginação (`take`/`skip`), subqueries seguras `:[{$var}]:`, `getIndexedArray()`, agregações (`sumBy`/`groupBy`), batch `update`/`delete` e `transform()` | [queries_collections.md](./references/queries_collections.md) |
-| Encapsulamento (`set_<campo>` + `$this->data`), Readers/Writers em `addAttribute()`, Soft Delete (`DELETEDBY`, `withTrashed`, `restore`), auditoria/multiunidade (`CREATEDIN`, `PREFILTERS`, `isCreatedBySessionUser`), `checkDependencies()`, `toArray`/`fromArray`/`toJson`, `render`/`evaluate`, Composição (`*Composite`), Agregação (`*Aggregate`) e atalhos (`hasMany`, `filterMany`, `belongsToMany`) | [record_relationships.md](./references/record_relationships.md) |
+| Conexões multi-banco, `'slog'` (Log de SQL), multi-database (`unit_database`), `openFake`, PDO/Prepared Statements manuais, `TDatabase` (DDL/DML/`getData`) e Logs (`TLogger*`, `setLoggerFunction`, `dump`) | [connections_transactions.md](./references/connections_transactions.md) |
+| Filtros avançados (`TCriteria`/`TFilter`, `OR`, `BETWEEN`, `IN`, `NOESC:`), `setProperties`/`resetProperties` em paginação, `select()`, `take`/`skip`, subqueries seguras `:[{$var}]:`, `getIndexedArray()`, agregações (`sumBy`/`groupBy`), batch `update`/`delete` e `transform()` | [queries_collections.md](./references/queries_collections.md) |
+| Encapsulamento (`set_<campo>` + `$this->data`), Readers/Writers em `addAttribute()`, Soft Delete (`DELETEDBY`, `withTrashed`, `restore`), auditoria/multiunidade (`CREATEDIN`, `PREFILTERS`, `isCreatedBySessionUser`), `SystemChangeLogTrait`, Models sobre Views SQL, `CACHECONTROL`/`SEQUENCE`, `checkDependencies()`, `toArray`/`fromArray`/`toJson`, `render`/`evaluate`, Composição (`*Composite`), Agregação (`*Aggregate`) e atalhos (`hasMany`, `filterMany`, `belongsToMany`) | [record_relationships.md](./references/record_relationships.md) |
 | Exemplo PHP completo de Model no padrão do projeto | [PessoaExample.php](./examples/PessoaExample.php) |
 
 ---
@@ -36,18 +36,22 @@ return [
     'type' => "mysql",
     'prep' => "1",
     'char' => "utf8mb4",
-    'zone' => "America/Sao_Paulo"
+    'zone' => "America/Sao_Paulo",
+    // 'slog' => "SystemSqlLogService" // Opcional (Template): registra SQLs em system_sql_log
 ];
 ```
 
 > [!TIP]
-> Para parâmetros de outros bancos (`sqlite`, `pgsql`, `mssql`/`sqlsrv`, `oracle`, `fbird`), `TTransaction::openFake()`, PDO manual e `TDatabase`, consulte [connections_transactions.md](./references/connections_transactions.md).
+> Para parâmetros de outros bancos (`sqlite`, `pgsql`, `mssql`/`sqlsrv`, `oracle`, `fbird`), multi-database por unidade (`TTransaction::open('unit_database')`), `TTransaction::openFake()`, PDO manual e `TDatabase` (incluindo `TDatabase::getData()`), consulte [connections_transactions.md](./references/connections_transactions.md).
 
 ---
 
 ## 2. Definindo um Modelo (`TRecord`)
 
-Toda classe de modelo deve estender `TRecord`.
+Toda classe de modelo deve ficar em `app/model/` (ou subdiretório por módulo) e estender `TRecord`. Mantenha consultas e regras de domínio na camada de modelo/serviço — evite espalhar SQL diretamente em controladores de página.
+
+> [!NOTE]
+> **Models sobre Views SQL (somente leitura):** para relatórios e consultas complexas com múltiplos `JOIN`/subqueries, o livro recomenda criar uma `VIEW` no banco e mapear um `TRecord` sobre ela (`const TABLENAME = 'view_...'`). Nesse caso, as regras de escrita/auditoria (`CREATEDAT`, `UPDATEDAT`, `DELETEDAT`, `CREATEDBY` etc.) não se aplicam. Veja exemplo em [record_relationships.md](./references/record_relationships.md).
 
 ### 2.1. Políticas de Chave Primária (`IDPOLICY`)
 
@@ -311,7 +315,7 @@ public function get_pessoa_endereco_cidade_to_string()
 
 ---
 
-## 6. Hook Methods e Verificação de Dependências
+## 6. Hook Methods, Log de Alterações e Verificação de Dependências
 
 Interceptam o ciclo de vida da persistência em qualquer subclasse de `TRecord`:
 
@@ -320,6 +324,24 @@ Interceptam o ciclo de vida da persistência em qualquer subclasse de `TRecord`:
 | `onBeforeLoad($id)` / `onAfterLoad($object)` | Antes / após carregar um registro |
 | `onBeforeStore($object)` / `onAfterStore($object)` | Antes / após salvar um registro |
 | `onBeforeDelete($object)` / `onAfterDelete($object)` | Antes / após excluir um registro |
+
+### Log Automático de Alterações na Model (`SystemChangeLogTrait` — Template)
+
+No Template, o log de histórico de mudanças (valor antigo vs. novo em `system_change_log`) **não é global** — ele é habilitado por Model:
+
+```php
+class Pessoa extends TRecord
+{
+    const TABLENAME  = 'pessoa';
+    const PRIMARYKEY = 'id';
+    const IDPOLICY   = 'serial';
+
+    use SystemChangeLogTrait; // Registra INSERT, UPDATE e DELETE/Soft Delete em system_change_log
+}
+```
+
+> [!CAUTION]
+> `SystemChangeLogTrait` implementa internamente `onBeforeStore($object)`, `onAfterStore($object)` e `onAfterDelete($object)`. Se a mesma Model declarar um desses métodos manualmente, o Trait será sobrescrito e o log deixará de gravar — use alias de Trait (ver [record_relationships.md](./references/record_relationships.md)).
 
 ### Verificação de Dependências na Exclusão
 
@@ -366,3 +388,5 @@ Ao criar um novo modelo `TRecord`, garanta que **TODOS** os itens abaixo sejam a
 - [ ] Métodos `get<Entidade>s()` implementados para cada relação 1:N
 - [ ] Métodos `_to_string` (`set_`/`get_` com `$this->vdata[...]`) implementados para virtual data de tabelas filhas e suas FKs
 - [ ] Verificação de dependências via `parent::checkDependencies()` ou hook `onBeforeDelete($object)` (quando houver vínculos)
+- [ ] `use SystemChangeLogTrait;` adicionado quando a tabela exigir auditoria de histórico de alterações (sem sobrescrever os hooks do Trait)
+- [ ] Se a Model for sobre uma **View SQL** (somente leitura), omitir constantes de escrita/auditoria e não expor `store()`/`delete()`

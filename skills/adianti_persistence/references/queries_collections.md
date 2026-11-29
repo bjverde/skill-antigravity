@@ -94,6 +94,34 @@ $total      = $repository->count($criteria); // apenas COUNT(*), sem carregar ob
 $customers = Customer::getObjects($criteria);
 ```
 
+### Paginação em Listagens (`setProperties` e `resetProperties` — Cap. 5.1.5)
+
+> [!IMPORTANT]
+> Ao reutilizar o mesmo `$criteria` para contar o total de registros de um paginador (`$repository->count($criteria)`), chame **`$criteria->resetProperties()`** antes do `count()`. Caso contrário, `limit`, `offset` e `order` interferem na contagem total.
+
+```php
+$criteria = new TCriteria;
+
+if (empty($param['order'])) {
+    $param['order']     = 'id';
+    $param['direction'] = 'asc';
+}
+
+// Aplica automaticamente order, direction e offset vindos da URL/paginação
+$criteria->setProperties($param);
+$criteria->setProperty('limit', 10);
+
+// Exemplo de filtro por unidade logada (Template multiunit - Cap. 6.3.1)
+$criteria->add(new TFilter('system_unit_id', '=', TSession::getValue('userunitid')));
+
+$repository = new TRepository('Customer');
+$objects    = $repository->load($criteria);
+
+// Limpa limit/offset/order antes de contar o total para o paginador
+$criteria->resetProperties();
+$count = $repository->count($criteria);
+```
+
 ### Via Fluent API (`where`, `orWhere`, `select`, `orderBy`, `take`, `skip`)
 
 ```php
