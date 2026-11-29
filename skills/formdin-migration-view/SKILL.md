@@ -9,7 +9,7 @@ description: Guia completo de migração de telas legadas (modulos/*) para Adian
 > Esta skill guia o Agente de IA na reescrita de telas legadas contidas na pasta `modulos/` do FormDin4 para o padrão de Views (`TPage`, `BootstrapFormBuilder`, `TDataGrid`) do Adianti Framework, mapeando precisamente cada controle e redirecionamento de evento.
 
 > [!IMPORTANT]
-> Nunca mantenha regras de negócio ou consultas SQL diretas na View: delegue a busca para as Controllers ([formdin-migration-controller](../formdin-migration-controller/SKILL.md)), estilize campos conforme [adianti-form-field-style](../adianti-form-field-style/SKILL.md) e configure colunas/transformers conforme [adianti-list-column](../adianti-list-column/SKILL.md).
+> Nunca mantenha regras de negócio ou consultas SQL diretas na View: delegue a busca para as Controllers ([formdin-migration-controller](../formdin-migration-controller/SKILL.md)), estilize campos conforme [adianti-form-field-style](../adianti-form-field-style/SKILL.md) e configure colunas/transformers conforme [adianti-datagrid](../adianti-datagrid/SKILL.md).
 
 ---
 
@@ -130,7 +130,7 @@ class DetalharOrgaoView extends TPage
         $col_andar = new TDataGridColumn('sandar', 'Andar', 'left');
         $col_sala  = new TDataGridColumn('ssala', 'Sala', 'left');
         
-        // Exemplo de Ordenação e Transfomer (Conforme adianti-list-column)
+        // Exemplo de Ordenação e Transformer (Conforme adianti-datagrid)
         $col_tel   = new TDataGridColumn('inumerotelefone', 'Telefone', 'center');
         $col_tel->setTransformer(function($value, $object, $row) {
             if ($object->itelefoneprincipal === $value) {

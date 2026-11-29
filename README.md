@@ -117,8 +117,7 @@ As skills definem o "conhecimento especializado" da IA sobre o projeto.
 | :--- | :--- | :--- |
 | [**adianti-codegen**](skills/adianti-codegen/SKILL.md) | Gerador de telas List e Form seguindo o padrão. | Ao precisar criar uma nova tela de cadastro ou consulta. |
 | [**adianti-form-field-style**](skills/adianti-form-field-style/SKILL.md) | Padroniza o estilo de código na criação e configuração de campos de formulário. | Ao declarar campos (TEntry, TCombo, etc.) em formulários e filtros. |
-| [**adianti-list-daterange**](skills/adianti-list-daterange/SKILL.md) | Padroniza filtros de intervalo de data (De/Até) em listagens. | Ao implementar filtros de busca por período em telas List.php. |
-| [**adianti-list-column**](skills/adianti-list-column/SKILL.md) | Padroniza colunas (ordenação e datas) em datagrids. | Ao definir ou ajustar colunas em telas de listagem. |
+| [**adianti-datagrid**](skills/adianti-datagrid/SKILL.md) | Guia completo de DataGrids e telas `List.php`: colunas ordenáveis, datas BR, filtros De/Até, ações, paginação, transformers, totais, exportação CSV/PDF e operações em lote. | Ao criar ou ajustar DataGrids, colunas, filtros de período, paginação ou ações em lote. |
 | [**adianti-migration**](skills/adianti-migration/SKILL.md) | Motor de criação de Migrations PHP (V00x...). | Para versionar mudanças de banco de dados. |
 | [**adianti-menuxml**](skills/adianti-menuxml/SKILL.md) | Registro de novas entradas no `system/menu.xml`. | Para tornar uma tela acessível na interface. |
 | [**adianti-permission**](skills/adianti-permission/SKILL.md) | Repositório de comandos SQL de permissão. | Fonte de dados para Migrations e Menu. |

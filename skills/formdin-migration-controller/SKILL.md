@@ -115,7 +115,7 @@ class TelefoneOrgaoController
 
 No legado, o controller embutia tags HTML (ex: `<b>`) nos dados brutos. No Adianti, separamos rigorosamente:
 1. **Lógica de Dados**: Permanece no Controller (ex: identificar se o telefone é principal).
-2. **Estilização de Apresentação**: Move-se para o *Transformer* da coluna do Datagrid na View (conforme detalhado na skill [**adianti-list-column**](../adianti-list-column/SKILL.md)).
+2. **Estilização de Apresentação**: Move-se para o *Transformer* da coluna do Datagrid na View (conforme detalhado na skill [**adianti-datagrid**](../adianti-datagrid/SKILL.md)).
 
 ### 🟢 Exemplo de Transformer da View para Substituir o `trataDados` Legado
 ```php
