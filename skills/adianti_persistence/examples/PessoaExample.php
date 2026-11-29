@@ -7,7 +7,7 @@ class PessoaExample extends TRecord
 {
     const TABLENAME  = 'pessoa';
     const PRIMARYKEY = 'id';
-    const IDPOLICY   = 'serial'; // {max, serial, uuid}
+    const IDPOLICY   = 'serial'; // {max, serial, uuid, uuid7}
 
     // Campos automáticos de timestamp / Soft Delete
     const CREATEDAT  = 'created_at';
@@ -18,8 +18,9 @@ class PessoaExample extends TRecord
     const CREATEDBY  = 'created_by';
     const UPDATEDBY  = 'updated_by';
     const DELETEDBY  = 'deleted_by';
-    const USERBYATT  = 'userid';         // 'userid' (padrão) | 'login' | 'usercustomcode'
+    
     const CREATEDIN  = 'system_unit_id'; // Grava TSession::getValue('userunitid') no INSERT
+    //const USERBYATT  = 'userid';         // 'userid' (padrão) | 'login' | 'usercustomcode'
 
     // Propriedades tipadas para cada FK/associação
     private SystemUnit $system_unit;

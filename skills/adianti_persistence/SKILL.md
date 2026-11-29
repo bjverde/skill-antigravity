@@ -75,24 +75,27 @@ Toda classe de modelo deve ficar em `app/model/` (ou subdiretório por módulo) 
 | `CREATEDBY` | Usuário que criou o registro (`INSERT`) | Sessão conforme `USERBYATT` |
 | `UPDATEDBY` | Usuário que alterou o registro (`UPDATE`) | Sessão conforme `USERBYATT` |
 | `DELETEDBY` | Usuário que excluiu logicamente (`delete()` com `DELETEDAT`) | Sessão conforme `USERBYATT` |
-| `USERBYATT` | Define qual informação será gravada em `CREATEDBY`, `UPDATEDBY` e `DELETEDBY`: `'userid'` (padrão — código do usuário), `'login'` (login do usuário) ou `'usercustomcode'` (código personalizado). **Somente no Template.** | `TSession::getValue(USERBYATT)` |
 | `CREATEDIN` | Unidade organizacional em que o registro foi criado (`INSERT`). **Somente no Template.** | `TSession::getValue('userunitid')` |
+| `//const USERBYATT` | Define qual informação será gravada em `CREATEDBY`, `UPDATEDBY` e `DELETEDBY`: `'userid'` (padrão — código do usuário), `'login'` (login do usuário) ou `'usercustomcode'` (código personalizado). **Deve aparecer comentada na Model quando usar o padrão `'userid'`, deixando explícitos os outros valores possíveis.** Descomente apenas se usar `'login'` ou `'usercustomcode'`. **Somente no Template.** | `TSession::getValue(USERBYATT)` |
 
 ### 2.3. Estrutura Obrigatória de um Modelo no Projeto
 
 > [!IMPORTANT]
-> Ao criar um modelo no projeto, **TODOS** os elementos abaixo devem ser incluídos quando aplicável. Nunca omita nenhum deles.
+> Ao criar um modelo no projeto, **TODOS** os elementos abaixo devem ser incluídos quando aplicável e **na ordem exata definida em [PessoaExample.php](./examples/PessoaExample.php)**. Nunca omita nem inverta a ordem das constantes.
 
 A ordem padrão de uma Model completa é:
 1. **Constantes de tabela:** `TABLENAME`, `PRIMARYKEY`, `IDPOLICY`
-2. **Constantes de timestamps / Soft Delete:** `CREATEDAT`, `UPDATEDAT`, `DELETEDAT`
-3. **Constantes de auditoria de usuário e unidade (Template):** `CREATEDBY`, `UPDATEDBY`, `DELETEDBY`, `USERBYATT` (`'userid'` | `'login'` | `'usercustomcode'`), `CREATEDIN` (unidade logada via `userunitid`)
-4. **Propriedades `private` tipadas** para cada FK/associação
-5. **Construtor** com `addAttribute()` para **TODAS** as colunas da tabela (inclusive FKs `*_id`, timestamps e auditoria)
-6. **Métodos `set_`/`get_`** para cada FK (associação N:1 com Lazy Load)
-7. **Métodos de coleção** (`get<Entidade>s()`) para relações 1:N
-8. **Métodos `_to_string`** (Virtual Data) para exibição de dados relacionados em DataGrids
-9. **Validação de integridade na exclusão** (`parent::checkDependencies()` em `delete()` ou hook `onBeforeDelete($object)`)
+2. **Constantes de timestamps / Soft Delete (nessa ordem):** `CREATEDAT`, `UPDATEDAT`, `DELETEDAT`
+3. **Constantes de auditoria de usuário (Template, nessa ordem):** `CREATEDBY`, `UPDATEDBY`, `DELETEDBY`
+4. **Constante de unidade e `USERBYATT` comentada (Template, nessa ordem):**
+   - `CREATEDIN` (unidade logada via `userunitid`)
+   - `//const USERBYATT  = 'userid';         // 'userid' (padrão) | 'login' | 'usercustomcode'` *(comentada quando usar o padrão `'userid'`)*
+5. **Propriedades `private` tipadas** para cada FK/associação
+6. **Construtor** com `addAttribute()` para **TODAS** as colunas da tabela na ordem: FKs (`*_id`), campos normais, timestamps (`created_at`, `updated_at`, `deleted_at`) e auditoria (`created_by`, `updated_by`, `deleted_by`)
+7. **Métodos `set_`/`get_`** para cada FK (associação N:1 com Lazy Load)
+8. **Métodos de coleção** (`get<Entidade>s()`) para relações 1:N
+9. **Métodos `_to_string`** (Virtual Data) para exibição de dados relacionados em DataGrids
+10. **Validação de integridade na exclusão** (`parent::checkDependencies()` em `delete()` ou hook `onBeforeDelete($object)`)
 
 ### 2.4. Exemplo Resumido de Modelo
 
@@ -106,14 +109,15 @@ class Pessoa extends TRecord
     // Campos automáticos de timestamp / Soft Delete
     const CREATEDAT  = 'created_at';
     const UPDATEDAT  = 'updated_at';
-    const DELETEDAT  = 'deleted_at'; // Habilita Soft Delete
+    const DELETEDAT  = 'deleted_at';
 
-    // Auditoria automática de usuário e unidade (somente Template) - quando aplicável
+    // Auditoria automática de usuário e unidade (padrão nativo do Adianti Template)
     const CREATEDBY  = 'created_by';
     const UPDATEDBY  = 'updated_by';
     const DELETEDBY  = 'deleted_by';
-    const USERBYATT  = 'userid';         // 'userid' (padrão) | 'login' | 'usercustomcode'
+
     const CREATEDIN  = 'system_unit_id'; // Grava TSession::getValue('userunitid') no INSERT
+    //const USERBYATT  = 'userid';         // 'userid' (padrão) | 'login' | 'usercustomcode'
 
     // Propriedades tipadas para cada FK/associação
     private SystemUnit $system_unit;
@@ -122,9 +126,9 @@ class Pessoa extends TRecord
     public function __construct($id = NULL, $callObjectLoad = TRUE)
     {
         parent::__construct($id, $callObjectLoad);
-        // TODAS as colunas da tabela, incluindo FKs e timestamps
-        parent::addAttribute('tipo_cliente_id');
+        // TODAS as colunas da tabela, na ordem de PessoaExample.php
         parent::addAttribute('system_unit_id');
+        parent::addAttribute('tipo_cliente_id');
         parent::addAttribute('nome');
         parent::addAttribute('documento');
         parent::addAttribute('email');
@@ -379,9 +383,8 @@ Detalhes completos em [connections_transactions.md](./references/connections_tra
 
 Ao criar um novo modelo `TRecord`, garanta que **TODOS** os itens abaixo sejam atendidos:
 
-- [ ] Constantes `TABLENAME`, `PRIMARYKEY`, `IDPOLICY` definidas
-- [ ] Constantes `CREATEDAT`, `UPDATEDAT`, `DELETEDAT` definidas (se a tabela possuir essas colunas)
-- [ ] Constantes `CREATEDBY`, `UPDATEDBY`, `DELETEDBY`, `USERBYATT` e `CREATEDIN` definidas (se aplicável no Template)
+- [ ] Constantes na ordem exata de [PessoaExample.php](./examples/PessoaExample.php): `TABLENAME`, `PRIMARYKEY`, `IDPOLICY` → `CREATEDAT`, `UPDATEDAT`, `DELETEDAT` → `CREATEDBY`, `UPDATEDBY`, `DELETEDBY` → `CREATEDIN` → `//const USERBYATT`
+- [ ] `//const USERBYATT = 'userid'; // 'userid' (padrão) | 'login' | 'usercustomcode'` incluída **comentada** (ou ativa apenas se usar `'login'`/`'usercustomcode'`) quando houver auditoria de usuário no Template
 - [ ] Propriedade `private <Tipo> $nome` declarada para cada FK
 - [ ] `addAttribute()` chamado para **TODAS** as colunas da tabela (FKs `*_id`, timestamps, auditoria e campos normais)
 - [ ] Métodos `set_<nome>()` e `get_<nome>()` implementados para cada FK/associação

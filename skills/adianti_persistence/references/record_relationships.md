@@ -105,18 +105,18 @@ class Pedido extends TRecord
     const PRIMARYKEY = 'id';
     const IDPOLICY   = 'serial';
 
+    // Campos automáticos de timestamp / Soft Delete
     const CREATEDAT  = 'created_at';
     const UPDATEDAT  = 'updated_at';
     const DELETEDAT  = 'deleted_at';
 
-    // Grava usuário conforme USERBYATT: 'userid' (padrão) | 'login' | 'usercustomcode'
+    // Auditoria automática de usuário e unidade (padrão nativo do Adianti Template)
     const CREATEDBY  = 'created_by';
     const UPDATEDBY  = 'updated_by';
     const DELETEDBY  = 'deleted_by';
-    const USERBYATT  = 'userid';
 
-    // Grava automaticamente a unidade logada (TSession::getValue('userunitid')) no INSERT
-    const CREATEDIN  = 'system_unit_id';
+    const CREATEDIN  = 'system_unit_id'; // Grava TSession::getValue('userunitid') no INSERT
+    //const USERBYATT  = 'userid';         // 'userid' (padrão) | 'login' | 'usercustomcode'
 
     // Opcional: filtro automático global por unidade ou usuário da sessão
     const PREFILTERS = [
