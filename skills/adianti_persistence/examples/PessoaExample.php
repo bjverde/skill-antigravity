@@ -13,8 +13,8 @@ class PessoaExample extends TRecord
     const CREATEDAT  = 'created_at'; // Auditoria automática de data e hora de inclusão do registro
     const UPDATEDBY  = 'updated_by'; // Auditoria automática de usuário que alterou o registro
     const UPDATEDAT  = 'updated_at'; // Auditoria automática de data e hora de alteração do registro
-    const DELETEDBY  = 'deleted_by'; // Auditoria automática de usuário que excluiu o registro
-    const DELETEDAT  = 'deleted_at'; // Auditoria automática de data e hora de exclusão do registro
+    const DELETEDBY  = 'deleted_by'; // Auditoria automática de usuário que excluiu o registro (softdelete)
+    const DELETEDAT  = 'deleted_at'; // Auditoria automática de data e hora de exclusão do registro (softdelete)
     
     const CREATEDIN  = 'system_unit_id'; // Grava TSession::getValue('userunitid') no INSERT
     //const USERBYATT  = 'userid';       // 'userid' (padrão) | 'login' | 'usercustomcode'
