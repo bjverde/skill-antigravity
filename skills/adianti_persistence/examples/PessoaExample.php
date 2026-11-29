@@ -9,18 +9,15 @@ class PessoaExample extends TRecord
     const PRIMARYKEY = 'id';
     const IDPOLICY   = 'serial'; // {max, serial, uuid, uuid7}
 
-    // Campos automáticos de timestamp / Soft Delete
-    const CREATEDAT  = 'created_at';
-    const UPDATEDAT  = 'updated_at';
-    const DELETEDAT  = 'deleted_at';
-
-    // Auditoria automática de usuário e unidade (padrão nativo do Adianti Template)
-    const CREATEDBY  = 'created_by';
-    const UPDATEDBY  = 'updated_by';
-    const DELETEDBY  = 'deleted_by';
+    const CREATEDBY  = 'created_by'; // Auditoria automática de usuário que incluiu o registro
+    const CREATEDAT  = 'created_at'; // Auditoria automática de data e hora de inclusão do registro
+    const UPDATEDBY  = 'updated_by'; // Auditoria automática de usuário que alterou o registro
+    const UPDATEDAT  = 'updated_at'; // Auditoria automática de data e hora de alteração do registro
+    const DELETEDBY  = 'deleted_by'; // Auditoria automática de usuário que excluiu o registro
+    const DELETEDAT  = 'deleted_at'; // Auditoria automática de data e hora de exclusão do registro
     
     const CREATEDIN  = 'system_unit_id'; // Grava TSession::getValue('userunitid') no INSERT
-    //const USERBYATT  = 'userid';         // 'userid' (padrão) | 'login' | 'usercustomcode'
+    //const USERBYATT  = 'userid';       // 'userid' (padrão) | 'login' | 'usercustomcode'
 
     // Propriedades tipadas para cada FK/associação
     private SystemUnit $system_unit;
@@ -32,11 +29,11 @@ class PessoaExample extends TRecord
     public function __construct($id = NULL, $callObjectLoad = TRUE)
     {
         parent::__construct($id, $callObjectLoad);
-        parent::addAttribute('system_unit_id');
         parent::addAttribute('tipo_cliente_id');
         parent::addAttribute('nome');
         parent::addAttribute('documento');
         parent::addAttribute('email');
+        parent::addAttribute('system_unit_id');
         parent::addAttribute('created_at');
         parent::addAttribute('updated_at');
         parent::addAttribute('deleted_at');
