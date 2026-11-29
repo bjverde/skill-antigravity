@@ -14,10 +14,12 @@ class PessoaExample extends TRecord
     const UPDATEDAT  = 'updated_at';
     const DELETEDAT  = 'deleted_at';
 
-    // Auditoria automática de usuário (padrão nativo do Adianti Template)
+    // Auditoria automática de usuário e unidade (padrão nativo do Adianti Template)
     const CREATEDBY  = 'created_by';
     const UPDATEDBY  = 'updated_by';
-    const USERBYATT  = 'userid'; // {userid, login, usercustomcode}
+    const DELETEDBY  = 'deleted_by';
+    const USERBYATT  = 'userid';         // 'userid' (padrão) | 'login' | 'usercustomcode'
+    const CREATEDIN  = 'system_unit_id'; // Grava TSession::getValue('userunitid') no INSERT
 
     // Propriedades tipadas para cada FK/associação
     private SystemUnit $system_unit;
@@ -39,6 +41,7 @@ class PessoaExample extends TRecord
         parent::addAttribute('deleted_at');
         parent::addAttribute('created_by');
         parent::addAttribute('updated_by');
+        parent::addAttribute('deleted_by');
     }
 
     /**

@@ -66,16 +66,18 @@ public function __construct($id = NULL, $callObjectLoad = TRUE)
 
 ---
 
-## 3. Soft Deletes (`DELETEDAT` + `withTrashed`)
+## 3. Soft Deletes, Auditoria de Usuário/Unidade e `PREFILTERS`
+
+### Soft Delete (`DELETEDAT`, `DELETEDBY`, `withTrashed`, `restore`)
 
 Definir `const DELETEDAT = 'deleted_at';` faz com que:
-1. `delete()` execute um `UPDATE` preenchendo `deleted_at` em vez de `DELETE` físico.
+1. `delete()` execute um `UPDATE` preenchendo `deleted_at` (e `deleted_by` se `const DELETEDBY` estiver definida, usando `USERBYATT`) em vez de `DELETE` físico.
 2. Consultas padrão (`find`, `load`, `where`, `first`, `last`) ignorem automaticamente registros com `deleted_at` preenchido.
 
-Para **incluir registros excluídos logicamente** em consultas de auditoria ou restauração:
+Para **incluir ou restaurar registros excluídos logicamente**:
 
 ```php
-// Via Fluent API
+// Via Fluent API (inclui excluídos)
 $todos = Customer::withTrashed()
                  ->where('status', '=', 'A')
                  ->load();
@@ -83,6 +85,50 @@ $todos = Customer::withTrashed()
 // Primeiro e último incluindo excluídos ($withTrashed = TRUE)
 $primeiro = Customer::first(true);
 $ultimo   = Customer::last(true);
+
+// Restaurar registro excluído logicamente (limpa DELETEDAT)
+$registro = Customer::withTrashed()->where('id', '=', 10)->first();
+if ($registro) {
+    $registro->restore();
+}
+```
+
+### Auditoria de Usuário e Unidade (Projeto Template)
+
+> [!NOTE]
+> `CREATEDBY`, `UPDATEDBY`, `DELETEDBY`, `USERBYATT` e `CREATEDIN` utilizam variáveis de sessão preenchidas pelo **Adianti Template** (`userid`, `login`, `usercustomcode` e `userunitid`).
+
+```php
+class Pedido extends TRecord
+{
+    const TABLENAME  = 'pedido';
+    const PRIMARYKEY = 'id';
+    const IDPOLICY   = 'serial';
+
+    const CREATEDAT  = 'created_at';
+    const UPDATEDAT  = 'updated_at';
+    const DELETEDAT  = 'deleted_at';
+
+    // Grava usuário conforme USERBYATT: 'userid' (padrão) | 'login' | 'usercustomcode'
+    const CREATEDBY  = 'created_by';
+    const UPDATEDBY  = 'updated_by';
+    const DELETEDBY  = 'deleted_by';
+    const USERBYATT  = 'userid';
+
+    // Grava automaticamente a unidade logada (TSession::getValue('userunitid')) no INSERT
+    const CREATEDIN  = 'system_unit_id';
+
+    // Opcional: filtro automático global por unidade ou usuário da sessão
+    const PREFILTERS = [
+        'system_unit_id' => '{session.userunitid}',
+        // 'created_by'  => '{session.userid}',
+    ];
+}
+
+// Verificar se o registro pertence ao usuário logado (compara CREATEDBY com USERBYATT na sessão)
+if ($pedido->isCreatedBySessionUser()) {
+    // usuário atual é o criador do registro
+}
 ```
 
 ---

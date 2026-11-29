@@ -15,7 +15,7 @@ Leia o arquivo específico abaixo apenas quando a tarefa exigir detalhes avança
 | :--- | :--- |
 | Conexões multi-banco, `openFake`, PDO/Prepared Statements manuais, `TDatabase` (DDL/DML) e Logs (`TLogger*`, `setLoggerFunction`, `dump`) | [connections_transactions.md](./references/connections_transactions.md) |
 | Filtros avançados (`TCriteria`/`TFilter`, `OR`, `BETWEEN`, `IN`, `NOESC:`), `select()`, paginação (`take`/`skip`), subqueries seguras `:[{$var}]:`, `getIndexedArray()`, agregações (`sumBy`/`groupBy`), batch `update`/`delete` e `transform()` | [queries_collections.md](./references/queries_collections.md) |
-| Encapsulamento (`set_<campo>` + `$this->data`), Readers/Writers em `addAttribute()`, `withTrashed()`, `checkDependencies()`, `toArray`/`fromArray`/`toJson`, `render`/`evaluate`, Composição (`*Composite`), Agregação (`*Aggregate`) e atalhos (`hasMany`, `filterMany`, `belongsToMany`) | [record_relationships.md](./references/record_relationships.md) |
+| Encapsulamento (`set_<campo>` + `$this->data`), Readers/Writers em `addAttribute()`, Soft Delete (`DELETEDBY`, `withTrashed`, `restore`), auditoria/multiunidade (`CREATEDIN`, `PREFILTERS`, `isCreatedBySessionUser`), `checkDependencies()`, `toArray`/`fromArray`/`toJson`, `render`/`evaluate`, Composição (`*Composite`), Agregação (`*Aggregate`) e atalhos (`hasMany`, `filterMany`, `belongsToMany`) | [record_relationships.md](./references/record_relationships.md) |
 | Exemplo PHP completo de Model no padrão do projeto | [PessoaExample.php](./examples/PessoaExample.php) |
 
 ---
@@ -55,9 +55,26 @@ Toda classe de modelo deve estender `TRecord`.
 | :--- | :--- |
 | `'serial'` | Delega a geração ao banco de dados (`AUTO_INCREMENT` / `SERIAL` / `SEQUENCE`). |
 | `'max'` | Calcula `MAX(id) + 1` antes de inserir. |
-| `'uuid'` | Gera um identificador universal aleatório (string UUID). |
+| `'uuid'` | Gera um identificador universal aleatório (UUID v4). |
+| `'uuid7'` | Gera um UUID v7 (ordenável por tempo). |
 
-### 2.2. Estrutura Obrigatória de um Modelo no Projeto
+### 2.2. Campos Automáticos (Timestamps, Usuário e Unidade)
+
+> [!NOTE]
+> As constantes de auditoria de usuário e unidade (`CREATEDBY`, `UPDATEDBY`, `DELETEDBY`, `USERBYATT` e `CREATEDIN`) dependem das variáveis de sessão do projeto **Template** (`userid`, `login`, `usercustomcode`, `userunitid`).
+
+| Constante | Função | Origem do valor |
+| :--- | :--- | :--- |
+| `CREATEDAT` | Data/hora de criação (`INSERT`) | `date(...)` |
+| `UPDATEDAT` | Data/hora da última alteração (`UPDATE`) | `date(...)` |
+| `DELETEDAT` | Data/hora de exclusão lógica — habilita **Soft Delete** | `date(...)` |
+| `CREATEDBY` | Usuário que criou o registro (`INSERT`) | Sessão conforme `USERBYATT` |
+| `UPDATEDBY` | Usuário que alterou o registro (`UPDATE`) | Sessão conforme `USERBYATT` |
+| `DELETEDBY` | Usuário que excluiu logicamente (`delete()` com `DELETEDAT`) | Sessão conforme `USERBYATT` |
+| `USERBYATT` | Define qual informação será gravada em `CREATEDBY`, `UPDATEDBY` e `DELETEDBY`: `'userid'` (padrão — código do usuário), `'login'` (login do usuário) ou `'usercustomcode'` (código personalizado). **Somente no Template.** | `TSession::getValue(USERBYATT)` |
+| `CREATEDIN` | Unidade organizacional em que o registro foi criado (`INSERT`). **Somente no Template.** | `TSession::getValue('userunitid')` |
+
+### 2.3. Estrutura Obrigatória de um Modelo no Projeto
 
 > [!IMPORTANT]
 > Ao criar um modelo no projeto, **TODOS** os elementos abaixo devem ser incluídos quando aplicável. Nunca omita nenhum deles.
@@ -65,7 +82,7 @@ Toda classe de modelo deve estender `TRecord`.
 A ordem padrão de uma Model completa é:
 1. **Constantes de tabela:** `TABLENAME`, `PRIMARYKEY`, `IDPOLICY`
 2. **Constantes de timestamps / Soft Delete:** `CREATEDAT`, `UPDATEDAT`, `DELETEDAT`
-3. **Constantes de auditoria de usuário (Template):** `CREATEDBY`, `UPDATEDBY`, `USERBYATT` (`'userid'` | `'login'` | `'usercustomcode'`)
+3. **Constantes de auditoria de usuário e unidade (Template):** `CREATEDBY`, `UPDATEDBY`, `DELETEDBY`, `USERBYATT` (`'userid'` | `'login'` | `'usercustomcode'`), `CREATEDIN` (unidade logada via `userunitid`)
 4. **Propriedades `private` tipadas** para cada FK/associação
 5. **Construtor** com `addAttribute()` para **TODAS** as colunas da tabela (inclusive FKs `*_id`, timestamps e auditoria)
 6. **Métodos `set_`/`get_`** para cada FK (associação N:1 com Lazy Load)
@@ -73,24 +90,26 @@ A ordem padrão de uma Model completa é:
 8. **Métodos `_to_string`** (Virtual Data) para exibição de dados relacionados em DataGrids
 9. **Validação de integridade na exclusão** (`parent::checkDependencies()` em `delete()` ou hook `onBeforeDelete($object)`)
 
-### 2.3. Exemplo Resumido de Modelo
+### 2.4. Exemplo Resumido de Modelo
 
 ```php
 class Pessoa extends TRecord
 {
     const TABLENAME  = 'pessoa';
     const PRIMARYKEY = 'id';
-    const IDPOLICY   = 'serial'; // {max, serial, uuid}
+    const IDPOLICY   = 'serial'; // {max, serial, uuid, uuid7}
 
     // Campos automáticos de timestamp / Soft Delete
     const CREATEDAT  = 'created_at';
     const UPDATEDAT  = 'updated_at';
     const DELETEDAT  = 'deleted_at'; // Habilita Soft Delete
 
-    // Auditoria automática de usuário (Template) - quando aplicável
+    // Auditoria automática de usuário e unidade (somente Template) - quando aplicável
     const CREATEDBY  = 'created_by';
     const UPDATEDBY  = 'updated_by';
-    const USERBYATT  = 'userid'; // {userid, login, usercustomcode}
+    const DELETEDBY  = 'deleted_by';
+    const USERBYATT  = 'userid';         // 'userid' (padrão) | 'login' | 'usercustomcode'
+    const CREATEDIN  = 'system_unit_id'; // Grava TSession::getValue('userunitid') no INSERT
 
     // Propriedades tipadas para cada FK/associação
     private SystemUnit $system_unit;
@@ -110,6 +129,7 @@ class Pessoa extends TRecord
         parent::addAttribute('deleted_at');
         parent::addAttribute('created_by');
         parent::addAttribute('updated_by');
+        parent::addAttribute('deleted_by');
     }
 
     public function set_tipo_cliente(TipoCliente $object)
@@ -339,7 +359,7 @@ Ao criar um novo modelo `TRecord`, garanta que **TODOS** os itens abaixo sejam a
 
 - [ ] Constantes `TABLENAME`, `PRIMARYKEY`, `IDPOLICY` definidas
 - [ ] Constantes `CREATEDAT`, `UPDATEDAT`, `DELETEDAT` definidas (se a tabela possuir essas colunas)
-- [ ] Constantes `CREATEDBY`, `UPDATEDBY`, `USERBYATT` definidas (se aplicável no Template)
+- [ ] Constantes `CREATEDBY`, `UPDATEDBY`, `DELETEDBY`, `USERBYATT` e `CREATEDIN` definidas (se aplicável no Template)
 - [ ] Propriedade `private <Tipo> $nome` declarada para cada FK
 - [ ] `addAttribute()` chamado para **TODAS** as colunas da tabela (FKs `*_id`, timestamps, auditoria e campos normais)
 - [ ] Métodos `set_<nome>()` e `get_<nome>()` implementados para cada FK/associação
