@@ -368,7 +368,111 @@ $skills = Customer::find(1)
 
 ---
 
-## 9. Models sobre Views SQL (Cap. 4.10.3)
+## 9. Autorrelacionamento (Hierarquia / Árvore na Mesma Tabela)
+
+Usado quando uma entidade referencia a si mesma (ex.: `Categoria -> categoria_pai_id`, `PlanoContas -> conta_pai_id`, `Departamento -> departamento_pai_id`). Combina **Associação N:1** (para o pai) e **1:N Lazy** (para os filhos) na própria classe `TRecord`.
+
+> [!CAUTION]
+> - **Sempre use Lazy Loading** em autorrelacionamentos — **nunca** sobrescreva `load()` com `loadComposite()` apontando para a própria classe, pois isso causa explosão de consultas em árvores profundas e risco de loop infinito caso exista ciclo nos dados.
+> - **Propriedade nullable (`?Classe`) e verificação `!empty($this->..._id)`:** nós raiz possuem a FK `NULL`; sem essa checagem, o getter instanciaria um objeto vazio ou geraria erro no PHP 8.
+
+```php
+class Categoria extends TRecord
+{
+    const TABLENAME  = 'categoria';
+    const PRIMARYKEY = 'id';
+    const IDPOLICY   = 'serial'; // {max, serial, uuid, uuid7}
+
+    const CREATEDBY  = 'created_by'; // Auditoria automática de usuário que incluiu o registro
+    const CREATEDAT  = 'created_at'; // Auditoria automática de data e hora de inclusão do registro
+    const UPDATEDBY  = 'updated_by'; // Auditoria automática de usuário que alterou o registro
+    const UPDATEDAT  = 'updated_at'; // Auditoria automática de data e hora de alteração do registro
+    const DELETEDBY  = 'deleted_by'; // Auditoria automática de usuário que excluiu o registro (softdelete)
+    const DELETEDAT  = 'deleted_at'; // Auditoria automática de data e hora de exclusão do registro (softdelete)
+
+    const CREATEDIN  = 'system_unit_id'; // Grava TSession::getValue('userunitid') no INSERT
+    //const USERBYATT  = 'userid';       // 'userid' (padrão) | 'login' | 'usercustomcode'
+
+    // Nullable porque o nó raiz tem categoria_pai_id = NULL
+    private ?Categoria $categoria_pai = null;
+
+    public function __construct($id = NULL, $callObjectLoad = TRUE)
+    {
+        parent::__construct($id, $callObjectLoad);
+        parent::addAttribute('categoria_pai_id');
+        parent::addAttribute('nome');
+        parent::addAttribute('system_unit_id');
+        parent::addAttribute('created_at');
+        parent::addAttribute('updated_at');
+        parent::addAttribute('deleted_at');
+        parent::addAttribute('created_by');
+        parent::addAttribute('updated_by');
+        parent::addAttribute('deleted_by');
+    }
+
+    // Pai (N:1) — permite NULL (nó raiz) e bloqueia autorreferência direta
+    public function set_categoria_pai(?Categoria $object)
+    {
+        if ($object && !empty($this->id) && $object->id == $this->id) {
+            throw new Exception('Uma categoria não pode ser pai de si mesma.');
+        }
+
+        $this->categoria_pai    = $object;
+        $this->categoria_pai_id = $object ? $object->id : null;
+    }
+
+    public function get_categoria_pai(): ?Categoria
+    {
+        if (empty($this->categoria_pai) && !empty($this->categoria_pai_id)) {
+            $this->categoria_pai = new Categoria($this->categoria_pai_id);
+        }
+
+        return $this->categoria_pai;
+    }
+
+    // Filhos diretos (1:N Lazy)
+    public function getSubcategorias(): array
+    {
+        return self::where('categoria_pai_id', '=', $this->id)
+                   ->orderBy('nome')
+                   ->load();
+    }
+
+    // Atalho para listar apenas nós raiz
+    public static function getRaizes(): array
+    {
+        return self::where('categoria_pai_id', 'IS', NULL)
+                   ->orderBy('nome')
+                   ->load();
+    }
+
+    // Impede excluir um nó pai que ainda possui subcategorias
+    public function delete($id = NULL)
+    {
+        $id = isset($id) ? $id : $this->id;
+        parent::checkDependencies(self::class, 'categoria_pai_id', $id, 'Subcategoria');
+        parent::delete($id);
+    }
+}
+```
+
+### Consultas Comuns em Autorrelacionamento
+
+```php
+// Listar nós raiz
+$raizes = Categoria::getRaizes();
+
+// Navegar para o pai (com null-safe operator PHP 8)
+$nomePai = $categoria->categoria_pai?->nome ?? '(Raiz)';
+
+// Listar filhos via método ou atalho nativo hasMany
+$filhos = $categoria->getSubcategorias();
+$filhos = $categoria->hasMany('Categoria', 'categoria_pai_id', 'id', 'nome');
+```
+
+---
+
+## 10. Models sobre Views SQL (Cap. 4.10.3)
 
 Para relatórios ou listagens que exigem múltiplos `JOIN`s, subqueries ou agregações complexas, o livro recomenda criar uma **View** no banco de dados e mapear uma classe `TRecord` somente leitura sobre ela — evitando espalhar SQL manual no código PHP:
 
@@ -406,7 +510,7 @@ class ViewSales extends TRecord
 
 ---
 
-## 10. Log de Alterações por Model (`SystemChangeLogTrait` — Cap. 6.5.6)
+## 11. Log de Alterações por Model (`SystemChangeLogTrait` — Cap. 6.5.6)
 
 No Template, o log de histórico de mudanças (`system_change_log` — valor antigo vs. valor novo por coluna) é habilitado individualmente em cada Model que exige auditoria detalhada:
 
@@ -438,7 +542,7 @@ class SystemProgram extends TRecord
 
 ---
 
-## 11. Constantes Opcionais de `TRecord`: Cache (`CACHECONTROL`) e Sequence (`SEQUENCE`)
+## 12. Constantes Opcionais de `TRecord`: Cache (`CACHECONTROL`) e Sequence (`SEQUENCE`)
 
 - **`const CACHECONTROL = 'TAPCache';`** *(ou outra classe que implemente `AdiantiCacheInterface`)*: habilita cache transparente de objetos carregados por chave primária (ideal para tabelas de domínio muito lidas e raramente alteradas; o `TRecord` atualiza/remove a chave no `store()` e `delete()`).
 - **`const SEQUENCE = 'minha_tabela_seq';`**: define explicitamente o nome da sequence em bancos como PostgreSQL ou Oracle quando `IDPOLICY = 'serial'` e o nome difere do padrão `<tabela>_<pk>_seq` (ou `<tabela>_seq` no Oracle).

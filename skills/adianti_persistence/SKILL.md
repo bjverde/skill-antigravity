@@ -15,7 +15,7 @@ Leia o arquivo específico abaixo apenas quando a tarefa exigir detalhes avança
 | :--- | :--- |
 | Conexões multi-banco, `'slog'` (Log de SQL), multi-database (`unit_database`), `openFake`, PDO/Prepared Statements manuais, `TDatabase` (DDL/DML/`getData`) e Logs (`TLogger*`, `setLoggerFunction`, `dump`) | [connections_transactions.md](./references/connections_transactions.md) |
 | Filtros avançados (`TCriteria`/`TFilter`, `OR`, `BETWEEN`, `IN`, `NOESC:`), `setProperties`/`resetProperties` em paginação, `select()`, `take`/`skip`, subqueries seguras `:[{$var}]:`, `getIndexedArray()`, agregações (`sumBy`/`groupBy`), batch `update`/`delete` e `transform()` | [queries_collections.md](./references/queries_collections.md) |
-| Encapsulamento (`set_<campo>` + `$this->data`), Readers/Writers em `addAttribute()`, Soft Delete (`DELETEDBY`, `withTrashed`, `restore`), auditoria/multiunidade (`CREATEDIN`, `PREFILTERS`, `isCreatedBySessionUser`), `SystemChangeLogTrait`, Models sobre Views SQL, `CACHECONTROL`/`SEQUENCE`, `checkDependencies()`, `toArray`/`fromArray`/`toJson`, `render`/`evaluate`, Composição (`*Composite`), Agregação (`*Aggregate`) e atalhos (`hasMany`, `filterMany`, `belongsToMany`) | [record_relationships.md](./references/record_relationships.md) |
+| Encapsulamento (`set_<campo>` + `$this->data`), Readers/Writers em `addAttribute()`, Soft Delete (`DELETEDBY`, `withTrashed`, `restore`), auditoria/multiunidade (`CREATEDIN`, `PREFILTERS`, `isCreatedBySessionUser`), `SystemChangeLogTrait`, Models sobre Views SQL, `CACHECONTROL`/`SEQUENCE`, `checkDependencies()`, `toArray`/`fromArray`/`toJson`, `render`/`evaluate`, Composição (`*Composite`), Agregação (`*Aggregate`), **Autorrelacionamento (hierarquia/árvore)** e atalhos (`hasMany`, `filterMany`, `belongsToMany`) | [record_relationships.md](./references/record_relationships.md) |
 | Exemplo PHP completo de Model no padrão do projeto | [PessoaExample.php](./examples/PessoaExample.php) |
 
 ---
@@ -272,6 +272,7 @@ public function get_tipo_cliente()
 
 - **Composição (1:N):** prefira métodos Lazy (`getPessoaEnderecos()` / `add<Parte>()`) para evitar carga desnecessária; quando precisar de Eager Loading, sobrescreva `load()`, `store()` e `delete()` usando `parent::loadComposite()`, `parent::saveComposite()` e `parent::deleteComposite()`.
 - **Agregação (N:N):** gerenciada via tabela associativa com `parent::loadAggregate()`, `parent::saveAggregate()` e `parent::deleteComposite()` (remove apenas os vínculos, nunca os registros agregados).
+- **Autorrelacionamento (Hierarquia/Árvore):** FK apontando para a própria tabela (`*_pai_id`) com propriedade nullable (`?Classe`), checagem `!empty($this->..._id)` no getter, bloqueio de autorreferência no setter, `checkDependencies()` em `delete()` e **sempre Lazy Loading** (nunca `loadComposite` recursivo).
 - **Atalhos nativos (sem criar métodos na Model):** `hasMany()`, `filterMany()->where()->load()` (1:N) e `belongsToMany()` (N:N).
 
 > [!TIP]
