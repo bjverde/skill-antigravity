@@ -1,7 +1,7 @@
-# Referência: Colunas, Transformers, Cálculos e UX Avançada (Cap. 4.6)
+# Referência: Colunas, Transformers, Cálculos, Agrupamento e UX Avançada (Adianti 8.7+)
 
 > [!NOTE]
-> Referência complementar da skill [adianti-datagrid](../SKILL.md) baseada nas seções **4.6.5 a 4.6.15** do livro do Adianti Framework 8.
+> Referência complementar da skill [adianti-datagrid](../SKILL.md) atualizada para o **Adianti Framework 8.7+**, baseada nas seções **4.6.5–4.6.15** do livro e nas classes `TDataGrid` e `TDataGridColumn` v8.7.
 
 ---
 
@@ -61,11 +61,31 @@ $price->setTransformer($format_money);
 $discount->setTransformer($format_money);
 $subtotal->setTransformer($format_money);
 
-// Recebe array com todos os valores brutos da coluna
+// Opção 1 (Adianti 8.7+ — declarativo, sem escrever closure):
+// Funções suportadas: 'sum', 'avg', 'count', 'min', 'max'
+$subtotal->enableTotal('sum', 'R$ ', 2, ',', '.', true);
+
+// Opção 2 (Closure customizada; 2º arg $apply_transformer = true aplica o transformer da coluna ao total)
 $subtotal->setTotalFunction(function ($values) {
     return array_sum((array) $values);
-});
+}, true);
 ```
+
+### Agrupamento de Linhas e Subtotais Nativos (Adianti 8.7+)
+Agrupa registros visualmente por uma ou mais colunas com subtotais automáticos:
+
+```php
+// Agrupamento simples (1 nível)
+$this->datagrid->setGroupColumn('categoria_nome', '<b>Categoria:</b> <i>{categoria_nome}</i>');
+$this->datagrid->useGroupTotal(true); // Exibe subtotais das colunas com enableTotal/setTotalFunction
+
+// Agrupamento multinível (Adianti 8.7+)
+$this->datagrid->addGroup('estado_nome', 'Estado: ', true, true, true);
+$this->datagrid->addGroup('cidade_nome', 'Cidade: ', true, true, true);
+```
+
+> [!TIP]
+> **Escape HTML/XSS (Adianti 8.7+):** por padrão, se precisar controlar a conversão de entidades HTML em uma coluna (ou na grid inteira), use `$column->enableHtmlConversion()` / `$column->disableHtmlConversion()` ou `$this->datagrid->disableHtmlConversion()`.
 
 ---
 
@@ -117,10 +137,15 @@ $col_percent->setTransformer(function ($percent) {
 
 ## 4. Popover, Scroll, Colunas Escondidas, DataTables e Busca Rápida
 
-### Popover Global vs. Por Linha (`4.6.1`, `4.6.5`)
+### Popover Global (com condição opcional no 8.7+) vs. Por Linha (`4.6.1`, `4.6.5`)
 - **Global (no `__construct`)**:
   ```php
-  $this->datagrid->enablePopover('Detalhes', '<b>Código:</b> {id}<br><b>Nome:</b> {name}');
+  $this->datagrid->enablePopover(
+      'Detalhes',
+      '<b>Código:</b> {id}<br><b>Nome:</b> {name}',
+      'top', // popside opcional
+      fn($object) => !empty($object->observacao) // $popcondition (Adianti 8.7+)
+  );
   ```
 - **Customizado por linha (no `onReload`)**:
   ```php
@@ -146,7 +171,7 @@ $col_city->enableAutoHide(800);
 $this->datagrid->datatable = 'true';
 ```
 
-### Busca Rápida Client-Side (`enableSearch`, `4.6.10`)
+### Busca Rápida Client-Side (`enableSearch`) e Busca por Coluna (8.7+)
 Ideal quando todos os registros já estão carregados em tela (sem paginação no banco):
 
 ```php
@@ -156,6 +181,9 @@ $input_search->setSize('100%');
 
 // Filtra instantaneamente no navegador pelas colunas informadas
 $this->datagrid->enableSearch($input_search, 'code, name, city, state');
+
+// Adianti 8.7+: habilita campo de busca individual no cabeçalho de uma coluna específica
+$column_name->enableSearch();
 
 $panel = new TPanelGroup('Listagem');
 $panel->addHeaderWidget($input_search);

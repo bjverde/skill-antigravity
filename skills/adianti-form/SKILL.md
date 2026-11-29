@@ -1,25 +1,30 @@
 ---
 name: adianti-form
 description: >
-  Guia completo de Formulários e Componentes de Entrada no Adianti Framework 8:
-  estilo de código de campos (Padrão FormDin default com TFormDinLabelField vs Adianti sob demanda),
-  BootstrapFormBuilder responsivo, TModalForm, catálogo de campos (TEntry, TDate, TCombo, TDB*,
-  TFile, TMultiFile, THtmlEditor, TFieldList, TCheckList, TDBSeekButton), máscaras, validações,
-  interações dinâmicas (setChangeAction/setExitAction/TForm::sendData), upload (AdiantiFileSaveTrait),
-  Mestre-Detalhe e ciclo CRUD (onSave/onEdit/AdiantiStandardFormTrait).
-  TRIGGER: formulário, Form.php, BootstrapFormBuilder, TForm, TModalForm, TEntry, TDate, TDateTime,
-  TCombo, TDBCombo, TDBUniqueSearch, TDBMultiSearch, TCheckGroup, TRadioGroup, TFile, TMultiFile,
-  THtmlEditor, TFieldList, TCheckList, TSeekButton, TDBSeekButton, TSortList, TLikertScale,
-  TFormDinLabelField, AdiantiStandardFormTrait, AdiantiFileSaveTrait, setMask, setNumericMask,
-  setDatabaseMask, addValidation, TRequiredValidator, TFieldValidator, setChangeAction, setExitAction,
-  TForm::sendData, TCombo::reload, enableField, disableField, mestre-detalhe, master-detail,
-  padrão FormDin, estilo de campo, form field style.
+  Guia completo de Formulários e Componentes de Entrada atualizado para o Adianti Framework 8.7+:
+  BootstrapFormBuilder responsivo, TModalForm, TFormSeparator, catálogo de campos (TEntry, TNumeric,
+  TDate, TDateTime, TTime, TCombo, TMultiCombo, TDB*, TDBCheckList, TArrowStep, TDBArrowStep,
+  TSignaturePad, TFile, TMultiFile, THtmlEditor, TFieldList, TCheckList, TDBSeekButton), máscaras,
+  validações, interações dinâmicas (setChangeAction/setExitAction/TForm::sendData/TEntry::changeMask),
+  upload (AdiantiFileSaveTrait), Mestre-Detalhe e ciclo CRUD (onSave/onEdit/AdiantiStandardFormTrait).
+  Para o estilo de organização do código dos campos (FormDin default vs Adianti), delega à skill
+  adianti-form-field-style.
+  TRIGGER: formulário, Form.php, BootstrapFormBuilder, TForm, TModalForm, TFormSeparator, TEntry,
+  TNumeric, TDate, TDateTime, TTime, TCombo, TMultiCombo, TDBCombo, TDBMultiCombo, TDBUniqueSearch,
+  TDBMultiSearch, TCheckGroup, setUseSwitch, TRadioGroup, TFile, TMultiFile, THtmlEditor,
+  TSignaturePad, TArrowStep, TDBArrowStep, TFieldList, TCheckList, TDBCheckList, TSeekButton,
+  TDBSeekButton, TSortList, TLikertScale, AdiantiStandardFormTrait, AdiantiFileSaveTrait, setMask,
+  setNumericMask, setDatabaseMask, changeMask, addValidation, TRequiredValidator, TFieldValidator,
+  setChangeAction, setExitAction, TForm::sendData, TCombo::reload, enableField, disableField,
+  mestre-detalhe, master-detail.
 ---
 
-# Skill: Formulários e Componentes de Entrada (Adianti Framework 8)
+# Skill: Formulários e Componentes de Entrada (Adianti Framework 8.7+)
 
 > [!NOTE]
-> Esta skill consolida os padrões de estilo de campos do projeto e os capítulos **4.5**, **5.1.1**, **5.2.1**, **5.3.1**, **5.3.3**, **5.3.5** e **6.8.6** do livro do Adianti Framework 8 para construção de formulários (`BootstrapFormBuilder`, `TForm`, `TModalForm`), campos, máscaras, validações, interações dinâmicas, uploads e mestre-detalhe.
+> Esta skill está **atualizada e pensada para o Adianti Framework 8.7 em diante**, consolidando os capítulos **4.5**, **5.1.1**, **5.2.1**, **5.3.1**, **5.3.3**, **5.3.5** e **6.8.6** do livro e as APIs reais de `system/lib/adianti/widget/form` e `system/lib/adianti/widget/wrapper`.
+>
+> **Estilo de código:** siga sempre a skill [adianti-form-field-style](../adianti-form-field-style/SKILL.md) para definir qual estilo de escrita aplicar na declaração dos campos (**Padrão FormDin** como default com `TFormDinLabelField::getObjTLabel`, ou **Padrão Adianti** apenas sob demanda explícita).
 
 ## 📚 Mapa de Referências (Progressive Disclosure)
 
@@ -27,59 +32,18 @@ Consulte os guias complementares sob demanda conforme a necessidade da tela:
 
 | Assunto | Quando consultar | Arquivo |
 | :--- | :--- | :--- |
-| **Campos, Seleções & Mídia** | Seleções estáticas, `TDB*` (`TDBCombo`, `TDBUniqueSearch`, `TDBMultiSearch`), `TDBSeekButton`, `TCheckList`, `TSortList`, `TLikertScale`, `THtmlEditor`, Barcode/QRCode, `TImageCropper`, `TFile`/`TMultiFile` + `AdiantiFileSaveTrait` | [fields_and_selections.md](references/fields_and_selections.md) |
-| **Máscaras, Validações, Interações & Mestre-Detalhe** | `setMask`, `setNumericMask`, `setDatabaseMask`, validadores nativos e customizados (`TFieldValidator`), `setChangeAction`, `setExitAction`, `TForm::sendData`, `TCombo::reload`, `enableField`/`disableField`, `TFieldList` e Mestre-Detalhe | [validations_masks_interactions.md](references/validations_masks_interactions.md) |
+| **Estilo de Código dos Campos** | Qual padrão aplicar na declaração/ordenação de campos e labels (**FormDin default** vs **Adianti sob demanda**) | [adianti-form-field-style](../adianti-form-field-style/SKILL.md) |
+| **Campos, Seleções & Mídia (8.7+)** | Seleções estáticas (`setUseSwitch`, `setBooleanMode`), `TDB*` (`TDBCombo`, `TDBMultiCombo`, `TDBUniqueSearch`, `TDBMultiSearch`, `TDBCheckList`, `TDBArrowStep`), `TDBSeekButton`, `TSortList`, `TLikertScale`, `TSignaturePad`, `THtmlEditor`, Barcode/QRCode, `TImageCropper`, `TFile`/`TMultiFile` + `AdiantiFileSaveTrait` | [fields_and_selections.md](references/fields_and_selections.md) |
+| **Máscaras, Validações, Interações & Mestre-Detalhe (8.7+)** | `setMask`, `TNumeric`, `TEntry::changeMask`, `setDatabaseMask`, validadores nativos e customizados (`TFieldValidator`), `setChangeAction`, `setExitAction`, `TForm::sendData`, `TCombo::reload`, `enableField`/`disableField`, `TFieldList` (com `sendData`/`setTotalUpdateAction`) e Mestre-Detalhe | [validations_masks_interactions.md](references/validations_masks_interactions.md) |
 
 ---
 
-## 1. Estilo de Código para Campos do Projeto (Regra Obrigatória)
-
-| Padrão | Quando Usar | Organização do Código | Rótulos (Labels) |
-| :--- | :--- | :--- | :--- |
-| **FormDin (Default)** | Sempre que o usuário não especificar outro padrão | Todas as configurações agrupadas imediatamente abaixo da instanciação de cada campo | `TFormDinLabelField::getObjTLabel("Label", $obrigatorio)` |
-| **Adianti (Sob Demanda)** | Apenas quando o usuário solicitar explicitamente | Todas as instanciações primeiro, seguidas por blocos agrupados por tipo de configuração | `new TLabel("Label", ...)` |
+## 1. Estilo de Código (Integração Obrigatória)
 
 > [!IMPORTANT]
-> Se o usuário não especificar qual padrão utilizar, **utilize sempre o Padrão FormDin** (agrupamento por objeto + `TFormDinLabelField::getObjTLabel`).
-
-### Padrão FormDin (🏆 Default)
-Cada campo é um bloco lógico contínuo, separado do próximo por uma linha em branco, seguindo preferencialmente a ordem: **1. Instanciação → 2. Itens (`addItems`) → 3. Validações (`addValidation`) → 4. Ícones (`setInnerIcon`) → 5. Máscaras (`setMask`/`setNumericMask`/`setDatabaseMask`) → 6. Limite (`setMaxLength`) → 7. Tamanho (`setSize`) → 8. Eventos/Estado (`setChangeAction`, `setExitAction`, `enableSearch`, `setEditable`)**.
-
-```php
-$nome = new TEntry('nome');
-$nome->addValidation('Nome', new TRequiredValidator);
-$nome->setMaxLength(255);
-$nome->setSize('100%');
-
-$cpf = new TEntry('cpf');
-$cpf->addValidation('CPF', new TRequiredValidator);
-$cpf->addValidation('CPF', new TCPFValidator);
-$cpf->setMask('999.999.999-99', true);
-$cpf->setMaxLength(14);
-$cpf->setSize('100%');
-
-// Rótulo no Padrão FormDin (2º parâmetro: true = obrigatório, false = opcional)
-$this->form->addFields([TFormDinLabelField::getObjTLabel('Nome', true), $nome]);
-$this->form->addFields([TFormDinLabelField::getObjTLabel('CPF', true), $cpf]);
-```
-
-### Padrão Adianti (⚠️ Apenas sob demanda explícita)
-Instancie todos os campos primeiro, depois agrupe validações, `setEditable`, `setMaxLength`, `setSize`, etc., e use `new TLabel(...)`.
-
-```php
-$id   = new TEntry('id');
-$nome = new TEntry('nome');
-
-$nome->addValidation('Nome', new TRequiredValidator);
-
-$id->setEditable(false);
-$nome->setMaxLength(255);
-
-$id->setSize('100%');
-$nome->setSize('100%');
-
-$this->form->addFields([new TLabel('Nome'), $nome]);
-```
+> Antes de declarar qualquer campo de formulário (`TEntry`, `TCombo`, `TDate`, `TDB*`, etc.), aplique as regras de [adianti-form-field-style](../adianti-form-field-style/SKILL.md):
+> - **Padrão FormDin (Default):** agrupe todas as configurações imediatamente abaixo da instanciação de cada campo e use `TFormDinLabelField::getObjTLabel("Label", $obrigatorio)`.
+> - **Padrão Adianti (Sob demanda):** aplique apenas quando o usuário solicitar explicitamente (todas as instanciações primeiro + `new TLabel(...)`).
 
 ---
 
@@ -90,22 +54,22 @@ $this->form->addFields([new TLabel('Nome'), $nome]);
 | **Tamanho responsivo (`6.8.6`)** | `$field->setSize('100%')` ou `$this->form->setFieldSizes('100%')` | Evite larguras fixas em `px`; use percentual para adaptar a mobile/desktop |
 | **Proporções de colunas (`4.5.4`)** | `$row = $this->form->addFields(...); $row->layout = ['col-sm-2', 'col-sm-6', 'col-sm-4'];` | Soma dos `col-sm-*` deve fechar em 12 |
 | **Labels acima dos campos (`4.5.5`)** | `$this->form->setFieldSizes('100%');` + colocar `[label, campo]` no mesmo slot | Ideal para formulários densos com múltiplos campos por linha |
-| **Abas e Divisórias (`4.5.3`–`4.5.4`)** | `$this->form->appendPage('Dados Gerais');` / `$this->form->addContent([$sep]);` | Organiza formulários extensos sem sobrecarregar a tela |
+| **Abas e Divisórias (`4.5.3`–`4.5.4`, 8.7+)** | `$this->form->appendPage('Dados');` / `$this->form->addContent([new TFormSeparator('Seção')]);` | Use `TFormSeparator` nativo em vez de `TLabel` com CSS inline |
 | **Acessibilidade** | `$this->form->generateAria();` | Gera atributos `aria-label` automaticamente |
 | **Formulário Modal (`4.5.6`)** | `new TModalForm('form_login')` + `$this->form->addRowField('Login', $login, true)` | Ideal para diálogos curtos (ex: login); desligue floating label (`false`) em combos/checks/radios |
 | **Postagem Estática (`4.5.7`)** | `public static function onSend($param)` | Não recarrega o HTML do form; leia de `$param` e atualize a tela via `TForm::sendData()` |
 
 ---
 
-## 3. Catálogo Resumido de Componentes (`4.5.1`)
+## 3. Catálogo Resumido de Componentes (`4.5.1`, Adianti 8.7+)
 
 | Categoria | Classes Principais |
 | :--- | :--- |
-| **Texto & Números** | `TEntry`, `TPassword`, `TText`, `THidden`, `TNumeric`, `TSpinner`, `TSlider`, `TMultiEntry`, `TColor`, `TIcon` |
+| **Texto & Números** | `TEntry`, `TPassword`, `TText`, `THidden`, `TNumeric`, `TSpinner`, `TSlider`, `TMultiEntry`, `TColor`, `TIcon`, `TFormSeparator` |
 | **Data & Hora** | `TDate`, `TDateTime`, `TTime` |
-| **Seleção Estática** | `TCombo`, `TRadioGroup`, `TCheckGroup`, `TSelect`, `TUniqueSearch`, `TMultiSearch`, `TMultiCombo`, `TLikertScale`, `TSortList` |
-| **Seleção de Banco (`TDB*`)** | `TDBCombo`, `TDBUniqueSearch`, `TDBMultiSearch`, `TDBRadioGroup`, `TDBCheckGroup`, `TDBSelect`, `TDBMultiCombo`, `TDBEntry`, `TDBSeekButton`, `TDBSortList`, `TDBArrowStep` |
-| **Ricos, Mídia & Leitores** | `THtmlEditor`, `TFile`, `TMultiFile`, `TImageCropper`, `TImageCapture`, `TBarCodeInputReader`, `TQRCodeInputReader` |
+| **Seleção Estática** | `TCombo`, `TRadioGroup`, `TCheckGroup`, `TSelect`, `TUniqueSearch`, `TMultiSearch`, `TMultiCombo`, `TLikertScale`, `TSortList`, `TArrowStep` |
+| **Seleção de Banco (`TDB*`)** | `TDBCombo`, `TDBUniqueSearch`, `TDBMultiSearch`, `TDBRadioGroup`, `TDBCheckGroup`, `TDBSelect`, `TDBMultiCombo`, `TDBEntry`, `TDBSeekButton`, `TDBSortList`, `TDBArrowStep`, `TDBCheckList` |
+| **Ricos, Mídia & Leitores** | `THtmlEditor`, `TFile`, `TMultiFile`, `TImageCropper`, `TImageCapture`, `TSignaturePad`, `TBarCodeInputReader`, `TQRCodeInputReader` |
 | **Listas / Itens Dinâmicos** | `TFieldList` (linhas repetíveis `campo[]`), `TCheckList` (checklist multi-coluna), `TSeekButton` |
 
 ---
@@ -173,7 +137,7 @@ public function onClear($param)
 
 ## 🏁 Checklist de Conclusão
 
-- [ ] Foi aplicado o **Padrão FormDin** por padrão (agrupamento por campo + `TFormDinLabelField::getObjTLabel`), ou o **Padrão Adianti** apenas se solicitado explicitamente?
+- [ ] O estilo de código dos campos seguiu [adianti-form-field-style](../adianti-form-field-style/SKILL.md) (**Padrão FormDin** por default, ou **Padrão Adianti** sob demanda)?
 - [ ] Todos os campos usam largura percentual (`setSize('100%')` ou `calc(...)`) para responsividade (`6.8.6`)?
 - [ ] Todo campo `NOT NULL` do banco possui `addValidation(..., new TRequiredValidator)`?
 - [ ] Campos de data/hora possuem `setMask(...)` e `setDatabaseMask(...)`?

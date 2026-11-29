@@ -1,7 +1,7 @@
-# Referência: Campos, Seleções, Mídia e Upload (Caps. 4.5 e 5.3.3)
+# Referência: Campos, Seleções, Mídia e Upload (Adianti 8.7+)
 
 > [!NOTE]
-> Referência complementar da skill [adianti-form](../SKILL.md) baseada nas seções **4.5.9, 4.5.14–4.5.17, 4.5.20–4.5.24** e **5.3.3** do livro do Adianti Framework 8.
+> Referência complementar da skill [adianti-form](../SKILL.md) atualizada para o **Adianti Framework 8.7+**, baseada nas seções **4.5.9, 4.5.14–4.5.17, 4.5.20–4.5.24, 5.3.3** do livro e nas classes reais de `widget/form` e `widget/wrapper` v8.7.
 
 ---
 
@@ -20,8 +20,28 @@ $radio->setValue('A');
 
 $combo = new TCombo('tipo');
 $combo->addItems($items);
-$combo->enableSearch(); // Permite digitar para filtrar opções
+$combo->enableSearch();          // Permite digitar para filtrar opções
+$combo->setDefaultOption(false); // 8.7+: remove opção vazia inicial
+// $combo->setBooleanMode();     // 8.7+: para combos Sim/Não retornando boolean
 $combo->setSize('100%');
+
+// TCheckGroup com Switch Bootstrap e quebra de colunas (8.7+)
+$permissoes = new TCheckGroup('permissoes');
+$permissoes->addItems(['1' => 'Ler', '2' => 'Gravar', '3' => 'Excluir']);
+$permissoes->setLayout('horizontal');
+$permissoes->setUseSwitch(true, 'blue'); // Toggle switch moderno
+$permissoes->setBreakItems(3);           // Quebra linha a cada 3 itens
+
+// TMultiCombo (seleção múltipla estilo dropdown compacto)
+$multi_combo = new TMultiCombo('categorias');
+$multi_combo->addItems($items);
+$multi_combo->setSize('100%');
+
+// TArrowStep / TDBArrowStep (seletor visual de etapas/fases — 8.7+)
+$etapa = new TDBArrowStep('etapa_id', self::$database, 'Etapa', 'id', 'nome', 'ordem');
+$etapa->setColorColumn('cor'); // Opcional: cor por registro
+$etapa->setHeight(40);
+$etapa->setSize('100%');
 
 $multi = new TMultiSearch('tags');
 $multi->addItems($items);
@@ -81,8 +101,9 @@ $customer_id->setSize(80);
 $customer_name->setSize('calc(100% - 120px)');
 ```
 
-### `TCheckList` (Checklist multi-coluna com busca rápida)
+### `TCheckList` e `TDBCheckList` (8.7+ — Checklist multi-coluna com busca rápida)
 ```php
+// Manual (4.5.9)
 $orderlist = new TCheckList('order_list');
 $orderlist->addColumn('id',          'ID',        'center', '10%');
 $orderlist->addColumn('description', 'Descrição', 'left',   '60%');
@@ -91,6 +112,12 @@ $orderlist->setHeight(250);
 $orderlist->makeScrollable();
 $orderlist->enableSearch($input_search, 'id, description');
 $orderlist->addItems(Product::allInTransaction(self::$database));
+
+// Automático do banco (Adianti 8.7+): TDBCheckList
+$db_checklist = new TDBCheckList('produtos_ids', self::$database, 'Product', 'id', 'description', 'description', $criteria);
+$db_checklist->addColumn('id', 'ID', 'center', '15%');
+$db_checklist->addColumn('description', 'Descrição', 'left', '85%');
+$db_checklist->setHeight(250);
 ```
 
 ### `TSortList` / `TDBSortList` (Arrastar, reordenar e mover entre listas)
@@ -134,17 +161,26 @@ $capture = new TImageCapture('webcam');
 $capture->setAllowedExtensions(['png', 'jpg', 'jpeg']);
 $capture->setSize(300, 200);
 $capture->setCropSize(300, 200);
+
+// Assinatura digital em canvas (Adianti 8.7+)
+$assinatura = new TSignaturePad('assinatura');
+$assinatura->setSize('100%', 180);
+$assinatura->setDrawSize(400, 180);
+$assinatura->setPenStyle('#000000', 2);
+$assinatura->enableFileHandling(); // Salva como arquivo (ou use enableBase64())
 ```
 
-### Upload Simples (`TFile`) e Múltiplo (`TMultiFile`) + `AdiantiFileSaveTrait` (`5.3.3`)
+### Upload Simples (`TFile`) e Múltiplo (`TMultiFile`) + `AdiantiFileSaveTrait` (`5.3.3`, 8.7+)
 Importe `use Adianti\Base\AdiantiFileSaveTrait;` na classe do formulário:
 
 ```php
 // __construct()
 $photo_path = new TFile('photo_path');
 $photo_path->setAllowedExtensions(['gif', 'png', 'jpg', 'jpeg']);
+$photo_path->setLimitUploadSize(5); // 8.7+: limite em MB (ou enablePHPFileUploadLimit())
 $photo_path->enableFileHandling();
 $photo_path->enablePopover();
+// $photo_path->setCompleteAction(new TAction([$this, 'onUploadComplete'])); // 8.7+
 $photo_path->setSize('100%');
 
 $images = new TMultiFile('images');

@@ -1,19 +1,22 @@
-# Referência: Máscaras, Validações, Interações Dinâmicas e Mestre-Detalhe (Caps. 4.5 e 5.3.5)
+# Referência: Máscaras, Validações, Interações Dinâmicas e Mestre-Detalhe (Adianti 8.7+)
 
 > [!NOTE]
-> Referência complementar da skill [adianti-form](../SKILL.md) baseada nas seções **4.5.8, 4.5.10–4.5.13, 4.5.18–4.5.19** e **5.3.5** do livro do Adianti Framework 8.
+> Referência complementar da skill [adianti-form](../SKILL.md) atualizada para o **Adianti Framework 8.7+**, baseada nas seções **4.5.8, 4.5.10–4.5.13, 4.5.18–4.5.19, 5.3.5** do livro e nas classes `TEntry`, `TNumeric`, `TTime`, `TForm` e `TFieldList` v8.7.
 
 ---
 
-## 1. Máscaras de Input (`4.5.11`)
+## 1. Máscaras, `TNumeric`, `TTime` e Recursos de `TEntry` (`4.5.11`, 8.7+)
 
-| Token / Método | Comportamento | Exemplo |
+| Token / Método / Classe | Comportamento | Exemplo |
 | :--- | :--- | :--- |
 | `9` / `9!` | Dígito numérico fixo / ilimitado | `setMask('99.999-999', true)` *(2º arg `true` remove pontuação no POST)* |
 | `S` / `S!` | Letra fixa / ilimitada | `setMask('SSS-9999')` |
 | `A` / `A!` | Alfanumérico fixo / ilimitado | `setMask('A!')` |
-| `setNumericMask(dec, decSep, thouSep, replaceOnPost)` | Máscara monetária/decimal | `$valor->setNumericMask(2, ',', '.', true);` |
-| `setMask` + `setDatabaseMask` (`TDate`/`TDateTime`) | Conversão automática UI ↔ Banco | `$dt->setMask('dd/mm/yyyy'); $dt->setDatabaseMask('yyyy-mm-dd');` |
+| `TNumeric` (8.7+) | Input numérico dedicado (`$allowNegative`) | `new TNumeric('valor', 2, ',', '.', true, false, true)` |
+| `setNumericMask(...)` | Máscara numérica em `TEntry` | `$valor->setNumericMask(2, ',', '.', true);` |
+| `TDate` / `TDateTime` / `TTime` | Conversão automática UI ↔ Banco | `$dt->setMask('dd/mm/yyyy'); $dt->setDatabaseMask('yyyy-mm-dd');` |
+| `TEntry::changeMask($form, $field, $mask)` | Troca dinâmica de máscara (ex: CPF ↔ CNPJ, 8.7+) | `TEntry::changeMask(self::$formName, 'documento', '99.999.999/9999-99');` |
+| `setInnerIcon` / `setInputType` / `exitOnEnter` | Ícone interno, tipo HTML5 (`email`, `tel`) e Enter = saída (8.7+) | `$email->setInputType('email'); $cep->exitOnEnter();` |
 | `forceUpperCase()` / `forceLowerCase()` | Caixa alta / baixa automática | `$sigla->forceUpperCase();` |
 
 ---
@@ -73,7 +76,8 @@ public static function onChangeEstado($param)
 
     $obj = new stdClass;
     $obj->obs = 'Estado alterado';
-    TForm::sendData(self::$formName, $obj, false, false); // 3º: timeout, 4º: disparar change/exit
+    // Assinatura Adianti 8.7+: sendData($form_name, $object, $aggregate = false, $fireEvents = true, $timeout = 0)
+    TForm::sendData(self::$formName, $obj, false, false);
 }
 ```
 
@@ -115,6 +119,11 @@ $this->form->addField($qtd);
 $this->fieldlist->addHeader();
 $this->fieldlist->addDetail(new stdClass);
 $this->fieldlist->addCloneAction();
+// Recursos úteis no Adianti 8.7+:
+// $this->fieldlist->disablePostEmptyRow();
+// $this->fieldlist->makeScrollable(250);
+// $this->fieldlist->setTotalUpdateAction(new TAction([$this, 'onTotalUpdate']));
+// TFieldList::sendData(self::$formName, 'itens_list', $rows); // Preenche dinamicamente via JS
 
 $this->form->addContent([$this->fieldlist]);
 ```

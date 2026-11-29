@@ -1,23 +1,26 @@
 ---
 name: adianti-datagrid
 description: >
-  Guia completo de DataGrids e telas de listagem (List.php) no Adianti Framework 8:
+  Guia completo de DataGrids e telas de listagem (List.php) atualizado para o Adianti Framework 8.7+:
   BootstrapDatagridWrapper, colunas ordenáveis, formatação brasileira de datas (TFormDinGridTransformer),
-  filtros de intervalo de data (De/Até), ações de linha e condicionais, TDataGridActionGroup,
-  paginação (TPageNavigation), AdiantiStandardListTrait, transformers, totais, exportação CSV/PDF
-  e operações em lote.
+  filtros de intervalo de data (De/Até), ações de linha/condicionais/POST, TDataGridActionGroup,
+  paginação com contadores (TPageNavigation::enableCounters), agrupamento/subtotais (addGroup),
+  totais declarativos (enableTotal), edição inline nativa (setEditAction), busca por coluna,
+  AdiantiStandardListTrait, transformers, exportação CSV/PDF e operações em lote.
   TRIGGER: datagrid, TDataGrid, BootstrapDatagridWrapper, TDataGridColumn, TDataGridAction,
-  TDataGridActionGroup, TPageNavigation, AdiantiStandardListTrait, AdiantiStandardFormListTrait,
-  List.php, coluna, ordenação, onReload, onSearch, onDelete, setTransformer, setTotalFunction,
+  TDataGridActionGroup, TPageNavigation, enableCounters, AdiantiStandardListTrait,
+  AdiantiStandardFormListTrait, List.php, coluna, ordenação, onReload, onSearch, onDelete,
+  setTransformer, setTotalFunction, enableTotal, addGroup, setGroupColumn, setEditAction,
+  setActionSide, enablePost, disableHtmlConversion, prepareForPrinting, setMutationAction,
   setDisplayCondition, TFormDinGridTransformer, daterange, filtro de data, De/Até, exportAsCSV,
   exportAsPDF, edição em lote, exclusão em lote, seleção em lote, enablePopover, enableAutoHide,
   datatable, enableSearch.
 ---
 
-# Skill: DataGrids e Telas de Listagem (Adianti Framework 8)
+# Skill: DataGrids e Telas de Listagem (Adianti Framework 8.7+)
 
 > [!NOTE]
-> Esta skill consolida os padrões do projeto e os capítulos **4.6**, **5.1–5.5** e **6.8.6** do livro do Adianti Framework 8 para construção de DataGrids (`TDataGrid` / `BootstrapDatagridWrapper`), colunas, filtros de intervalo de datas (De/Até), ações, paginação, exportação e operações em lote.
+> Esta skill está **atualizada e pensada para o Adianti Framework 8.7 em diante**, consolidando os padrões do projeto, os capítulos **4.6**, **5.1–5.5** e **6.8.6** do livro e as APIs reais de `system/lib/adianti/widget/datagrid` (`TDataGrid`, `TDataGridColumn`, `TDataGridAction`, `TDataGridActionGroup`, `TPageNavigation`).
 
 ## 📚 Mapa de Referências (Progressive Disclosure)
 
@@ -25,8 +28,8 @@ Consulte os guias complementares sob demanda conforme a necessidade da tela:
 
 | Assunto | Quando consultar | Arquivo |
 | :--- | :--- | :--- |
-| **Transformers, Cálculos & UX** | Moeda, badges, links, imagens, `TProgressBar`, `setTotalFunction`, Popover, scroll, `enableAutoHide`, DataTables, `enableSearch` | [columns_transformers_calculations.md](references/columns_transformers_calculations.md) |
-| **Exportação & Operações em Lote** | Exportar CSV/PDF, inputs inline (`TEntry`), `TCheckButton`, edição instantânea (`5.5.1`), exclusão em lote (`5.5.2`) e seleção entre páginas (`5.5.3`) | [actions_export_batch.md](references/actions_export_batch.md) |
+| **Transformers, Cálculos, Agrupamento & UX (8.7+)** | Moeda, badges, links, imagens, `TProgressBar`, `enableTotal`, `setTotalFunction`, `addGroup`/`setGroupColumn`, Popover condicional, scroll, `enableAutoHide`, DataTables, `enableSearch` (grid e coluna), `disableHtmlConversion` | [columns_transformers_calculations.md](references/columns_transformers_calculations.md) |
+| **Exportação, Impressão & Operações em Lote (8.7+)** | Exportar CSV/PDF, `prepareForPrinting`/`disablePrinting`, edição inline nativa (`setEditAction`), inputs inline (`TEntry`), `TCheckButton`, `setMutationAction`, edição instantânea (`5.5.1`), exclusão em lote (`5.5.2`) e seleção entre páginas (`5.5.3`) | [actions_export_batch.md](references/actions_export_batch.md) |
 
 ---
 
@@ -109,9 +112,12 @@ Mapeie atributos da linha com chaves `{atributo}` no 2º parâmetro de `TDataGri
 // Ações padrão (até 3 ações: direto na grid)
 $action_edit = new TDataGridAction(['PessoaForm', 'onEdit'], ['key' => '{id}']);
 $action_del  = new TDataGridAction([$this, 'onDelete'], ['key' => '{id}']);
+// $action_del->enablePost(); // Adianti 8.7+: envia via POST em vez de GET (ações sensíveis)
 
-// Opcional: exibir como botão Bootstrap
+// Opcional: exibir como botão Bootstrap ou mover coluna de ações para a direita (8.7+)
 // $action_edit->setUseButton(true);
+// $this->datagrid->setActionSide('right'); // 'left' (default) ou 'right'
+// $this->datagrid->setActionWidth('60px');
 
 // Opcional: exibição condicional por registro (retorna bool)
 $action_del->setDisplayCondition(function ($object) {
@@ -203,6 +209,7 @@ public function onReload($param = null)
         $this->pageNavigation->setCount($count);
         $this->pageNavigation->setProperties($param);
         $this->pageNavigation->setLimit($limit);
+        // Dica Adianti 8.7+: chame $this->pageNavigation->enableCounters(); no __construct() para exibir "X a Y de Z registros"
 
         TTransaction::close();
         $this->loaded = true;

@@ -1,7 +1,7 @@
-# Referência: Exportação (CSV/PDF), Inputs Inline e Operações em Lote (Caps. 4.6 e 5.5)
+# Referência: Exportação (CSV/PDF), Impressão, Inputs Inline e Operações em Lote (Adianti 8.7+)
 
 > [!NOTE]
-> Referência complementar da skill [adianti-datagrid](../SKILL.md) baseada nas seções **4.6.16–4.6.18** e **5.5.1–5.5.3** do livro do Adianti Framework 8.
+> Referência complementar da skill [adianti-datagrid](../SKILL.md) atualizada para o **Adianti Framework 8.7+**, baseada nas seções **4.6.16–4.6.18**, **5.5.1–5.5.3** do livro e nas APIs de `TDataGrid` e `TDataGridColumn` v8.7.
 
 ---
 
@@ -39,12 +39,15 @@ public function exportAsCSV($param)
 }
 ```
 
-### Exportar PDF (`Dompdf` + `TWindow`)
+### Exportar PDF (`Dompdf` + `TWindow` + `prepareForPrinting()` no 8.7+)
+No Adianti 8.7+, marque colunas que não devem sair no PDF com `$column->disablePrinting()` e chame `$html->prepareForPrinting()` antes de `$html->getContents()` (remove botões de ação e colunas não imprimíveis automaticamente):
+
 ```php
 public function exportAsPDF($param)
 {
     try {
         $html = clone $this->datagrid;
+        $html->prepareForPrinting(); // Adianti 8.7+: omite ações e colunas com disablePrinting()
         $contents = file_get_contents('app/resources/styles-print.html') . $html->getContents();
 
         $dompdf = new \Dompdf\Dompdf();
@@ -95,7 +98,38 @@ No método `onSave($param)`, percorra `$this->form->getFields()` para ler dinami
 
 ---
 
-## 3. Edição Instantânea em Lote (`5.5.1`)
+## 3. Edição Inline Nativa (`setEditAction` 8.7+) e Edição Instantânea em Lote (`5.5.1`)
+
+### Opção A: Edição Inline Nativa por Coluna (Adianti 8.7+)
+Permite editar diretamente a célula com clique, sem construir `TEntry` manualmente em `setTransformer()`:
+
+```php
+$edit_action = new TDataGridAction([$this, 'onInlineEdit']);
+$edit_action->setField('id');
+$column_description->setEditAction($edit_action);
+
+public static function onInlineEdit($param)
+{
+    try {
+        TTransaction::open(self::$database);
+        $object = Product::find($param['key']);
+        if ($object) {
+            $object->{$param['field']} = $param['value'];
+            $object->store();
+        }
+        TTransaction::close();
+        TToast::show('success', 'Atualizado', 'bottom center', 'far:check-circle');
+    } catch (Exception $e) {
+        TTransaction::rollback();
+        TToast::show('error', $e->getMessage(), 'bottom center', 'fas:exclamation-triangle');
+    }
+}
+```
+
+> [!TIP]
+> **Mestre-Detalhe dinâmico (8.7+):** use `$this->datagrid->setMutationAction(new TAction([$this, 'onGridMutate']))` para disparar um callback automático sempre que linhas forem inseridas ou removidas dinamicamente da grid.
+
+### Opção B: Edição Instantânea em Lote com `TEntry` + `setExitAction` (`5.5.1`)
 
 Atualiza o banco assim que o usuário sai do campo (`TAB` ou clique fora), sem perder busca nem paginação:
 
