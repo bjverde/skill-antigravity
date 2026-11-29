@@ -7,7 +7,17 @@ description: >
 
 # Skill: Gerador de Migrations (Adianti Framework)
 
-Esta skill é o motor para criar os arquivos de versão do banco de dados localizados em `system/app/database/migrations/`.
+> [!NOTE]
+> Esta skill é o motor para criar os arquivos de versionamento do banco de dados localizados em `system/app/database/migrations/`, gerando a classe `VXXX...` com os métodos `up()` e `down()`.
+
+## 📐 Padrões Técnicos
+
+| Regra | Detalhamento |
+| :--- | :--- |
+| **Diretório** | `system/app/database/migrations/` |
+| **Nomenclatura** | `V<PROXIMO_NUMERO><NomeDaAcao>.php` (classe PHP idêntica ao nome do arquivo sem `.php`) |
+| **Banco de Permissões** | Usar banco `'permission'` e consultar [adianti-permission](../adianti-permission/SKILL.md) para queries de `up()`/`down()` |
+| **Banco Principal** | Para novas tabelas/alterações de negócio, usar o banco principal definido em [adianti_persistence](../adianti_persistence/SKILL.md) |
 
 ## 🛠️ Procedimento Interno para o Agente (IA)
 
@@ -66,6 +76,15 @@ class V<PROXIMO_NUMERO><NomeDaAcao> extends Migration
 
 > [!IMPORTANT]
 > **Consistência**: O nome da classe PHP **deve** ser idêntico ao nome do arquivo (sem o `.php`).
+
+---
+
+## 🏁 Checklist de Conclusão
+
+- [ ] A versão `VXXX` foi calculada a partir da maior versão existente em `system/app/database/migrations/`?
+- [ ] O nome da classe PHP coincide exatamente com o nome do arquivo e o retorno de `getVersion()`?
+- [ ] Ambos os métodos `up()` e `down()` abrem e fecham `TTransaction` no banco correto?
+- [ ] Em migrations de permissão, foram seguidas as subqueries `MAX(id) + 1` da skill [adianti-permission](../adianti-permission/SKILL.md)?
 
 ---
 *Skill ativada por: "criar migration", "nova versão de banco", "migration SQL".*

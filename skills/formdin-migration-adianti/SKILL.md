@@ -5,7 +5,8 @@ description: Orquestrador completo para migração sequencial e coordenada de um
 
 # 🚀 Orquestrador de Migração Completa: FormDin 4 para Adianti
 
-Esta meta-skill guia o Agente de IA na execução passo a passo e orquestrada de uma migração completa do FormDin 4 para o Adianti. Ela coordena as demais sub-skills especializadas em uma sequência lógica obrigatória para garantir integridade, qualidade de código e conformidade com a arquitetura final.
+> [!NOTE]
+> Esta meta-skill guia o Agente de IA na execução passo a passo e orquestrada de uma migração completa do FormDin 4 para o Adianti. Ela coordena as demais sub-skills especializadas em uma sequência lógica obrigatória para garantir integridade, qualidade de código e conformidade com a arquitetura final.
 
 ---
 

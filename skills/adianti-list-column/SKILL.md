@@ -7,7 +7,21 @@ description: >
 
 # Skill: Padronização de Colunas Datagrid Adianti
 
-Esta skill define as regras para a criação de colunas (`TDataGridColumn`) em telas de listagem (`List.php`), garantindo consistência na ordenação e formatação.
+> [!NOTE]
+> Esta skill define as regras para a criação de colunas (`TDataGridColumn`) em telas de listagem (`List.php`), garantindo consistência na ordenação, alinhamento e formatação brasileira de datas.
+
+## 📐 Padrões Técnicos
+
+| Tipo de Coluna | Alinhamento | Largura / Transformador | Ordenação |
+| :--- | :---: | :--- | :---: |
+| **IDs e Códigos** | `center` | Largura sugerida: `70px` ou `100px` | Obrigatória (`onReload`) |
+| **Textos e Nomes** | `left` | — | Obrigatória (`onReload`) |
+| **Valores Monetários** | `right` | Formatador monetário quando aplicável | Obrigatória (`onReload`) |
+| **Apenas Data** | `left` | `TFormDinGridTransformer::gridDate($value, $object, $row)` | Obrigatória (`onReload`) |
+| **Data e Hora** | `left` | `TFormDinGridTransformer::gridDateTime($value, $object, $row)` | Obrigatória (`onReload`) |
+
+> [!IMPORTANT]
+> **Todas** as colunas visíveis no Datagrid devem possuir `TAction([$this, 'onReload'])` com `setParameter('order', '<field>')` para permitir ordenação pelo usuário.
 
 ## Regras de Implementação
 
@@ -64,3 +78,11 @@ $order_created_at = new TAction([$this, 'onReload']);
 $order_created_at->setParameter('order', 'created_at');
 $column_created_at->setAction($order_created_at);
 ```
+
+---
+
+## 🏁 Checklist de Conclusão
+
+- [ ] Todas as colunas visíveis possuem `TAction` apontando para `onReload` com parâmetro `order`?
+- [ ] Colunas de data/hora usam `TFormDinGridTransformer::gridDateTime()` e colunas de data usam `TFormDinGridTransformer::gridDate()`?
+- [ ] Alinhamentos seguem o padrão (`center` para IDs/códigos, `left` para textos, `right` para valores monetários)?

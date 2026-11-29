@@ -4,12 +4,21 @@ description: Instalação global determinística do Antigravity Kit via Python o
 ---
 # Ag-Kit Installer
 
-Esta skill automatiza a instalação global das definições do Antigravity Kit no Windows, com foco total em persistência e inteligência global.
+> [!NOTE]
+> Esta skill automatiza a instalação global das definições do Antigravity Kit (`vudovn/antigravity-kit`) no Windows, copiando as pastas `agents`, `skills`, `workflows` e `rules` para `%USERPROFILE%\.gemini\antigravity`.
 
-## O que esta skill faz?
-1.  **Detecta o Ambiente**: Verifica se o Python está presente na máquina.
-2.  **Instalação**: Clona o repositório oficial `vudovn/antigravity-kit`.
-3.  **Deploy Global**: Move as pastas `agents`, `skills`, `workflows` e `rules` para `%USERPROFILE%\.gemini\antigravity`.
+## 📐 Padrões e Requisitos
+
+| Elemento | Detalhamento |
+| :--- | :--- |
+| **Repositório Origem** | `https://github.com/vudovn/antigravity-kit.git` |
+| **Destino Global** | `%USERPROFILE%\.gemini\antigravity` (`agents`, `skills`, `workflows`, `rules`) |
+| **Método Preferencial** | Script Python [install_ag_kit.py](./scripts/install_ag_kit.py) |
+| **Método Fallback** | Sequência PowerShell nativa (caso Python não esteja disponível) |
+| **Pré-requisitos** | **Git** no PATH + **Python 3** (preferido) ou **PowerShell** |
+
+> [!IMPORTANT]
+> Sempre teste `python --version` antes de escolher o método de instalação e remova o diretório temporário `./temp_ag_kit_clone` ao final do fallback PowerShell.
 
 ## Procedimento para o Agente (IA)
 
@@ -48,3 +57,12 @@ Basta solicitar no chat:
 ## Requisitos
 - **Git** instalado e no PATH.
 - **Python 3** (Opcional, mas preferido) ou **PowerShell**.
+
+---
+
+## 🏁 Checklist de Conclusão
+
+- [ ] Verificado se `git` e `python` estão disponíveis no ambiente?
+- [ ] Instalação executada via [install_ag_kit.py](./scripts/install_ag_kit.py) ou fallback PowerShell sem erros?
+- [ ] Pastas `agents`, `skills`, `workflows` e `rules` confirmadas em `%USERPROFILE%\.gemini\antigravity`?
+- [ ] Diretório temporário `./temp_ag_kit_clone` removido após a cópia?

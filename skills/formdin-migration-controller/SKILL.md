@@ -5,7 +5,8 @@ description: Guia técnico para migração de Controllers e regras de negócio d
 
 # 🎮 Migração: Controller & Regras de Negócio
 
-Esta skill guia o Agente de IA na migração das classes de controle do FormDin4 para o padrão adotado na migração para o Adianti Framework. O objetivo é manter as regras de negócio organizadas separadamente das telas de apresentação.
+> [!NOTE]
+> Esta skill guia o Agente de IA na migração das classes de controle do FormDin4 para o padrão adotado na migração para o Adianti Framework. O objetivo é manter as regras de negócio organizadas separadamente das telas de apresentação.
 
 ---
 
@@ -114,7 +115,7 @@ class TelefoneOrgaoController
 
 No legado, o controller embutia tags HTML (ex: `<b>`) nos dados brutos. No Adianti, separamos rigorosamente:
 1. **Lógica de Dados**: Permanece no Controller (ex: identificar se o telefone é principal).
-2. **Estilização de Apresentação**: Move-se para o *Transformer* da coluna do Datagrid na View (conforme detalhado na skill [**adianti-list-column**](skills/adianti-list-column/SKILL.md)).
+2. **Estilização de Apresentação**: Move-se para o *Transformer* da coluna do Datagrid na View (conforme detalhado na skill [**adianti-list-column**](../adianti-list-column/SKILL.md)).
 
 ### 🟢 Exemplo de Transformer da View para Substituir o `trataDados` Legado
 ```php

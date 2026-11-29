@@ -7,7 +7,8 @@ description: >
 
 # Skill: SQL de Permissões (Adianti Framework)
 
-Esta skill é a base de dados de comandos SQL necessária para registrar novas funcionalidades no sistema de permissões do Adianti. Ela deve ser consultada pela skill `adianti-migration` para preencher os métodos `up()` e `down()`.
+> [!NOTE]
+> Esta skill é a base de dados de comandos SQL necessária para registrar novas funcionalidades no sistema de permissões do Adianti. Ela deve ser consultada pela skill [adianti-migration](../adianti-migration/SKILL.md) para preencher os métodos `up()` e `down()`.
 
 ## 📌 Tabela de Parâmetros
 | Variável | Descrição | Exemplo |
@@ -62,4 +63,4 @@ Para ver os grupos cadastrados, use: `SELECT id, name FROM system_group;`
 > **IDs Seqüenciais**: NUNCA use IDs fixos (ex: `VALUES (151, ...)`) — isto quebrará o sistema em diferentes bases de dados. Sempre use as subqueries de `MAX(id)`.
 
 ---
-*Este repositório é mantido pela [**Adianti Skill Factory**](file:../adianti-skill-factory/SKILL.md).*
+*Este repositório é mantido pela [**Adianti Skill Factory**](../adianti-skill-factory/SKILL.md).*

@@ -5,7 +5,11 @@ description: Guia completo de migração de telas legadas (modulos/*) para Adian
 
 # 🖥️ Migração: View (Telas FormDin4 para Adianti)
 
-Esta skill guia o Agente de IA na reescrita de telas legadas contidas na pasta `modulos/` do FormDin4 para o padrão de Views (`TPage`, `BootstrapFormBuilder`, `TDataGrid`) do Adianti Framework, mapeando precisamente cada controle e redirecionamento de evento.
+> [!NOTE]
+> Esta skill guia o Agente de IA na reescrita de telas legadas contidas na pasta `modulos/` do FormDin4 para o padrão de Views (`TPage`, `BootstrapFormBuilder`, `TDataGrid`) do Adianti Framework, mapeando precisamente cada controle e redirecionamento de evento.
+
+> [!IMPORTANT]
+> Nunca mantenha regras de negócio ou consultas SQL diretas na View: delegue a busca para as Controllers ([formdin-migration-controller](../formdin-migration-controller/SKILL.md)), estilize campos conforme [adianti-form-field-style](../adianti-form-field-style/SKILL.md) e configure colunas/transformers conforme [adianti-list-column](../adianti-list-column/SKILL.md).
 
 ---
 

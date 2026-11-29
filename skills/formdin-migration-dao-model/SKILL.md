@@ -5,7 +5,8 @@ description: Guia determinístico para migrar VOs, DAOs e Stored Procedures de F
 
 # 🗄️ Migração: DAO/VO para Adianti Model & Persistência
 
-Esta skill guia o Agente de IA na migração da camada de persistência do FormDin4 para o Adianti Framework. Ela detalha como extinguir VOs, reescrever DAOs como `TRecord` e tratar consultas complexas ou stored procedures legadas.
+> [!NOTE]
+> Esta skill guia o Agente de IA na migração da camada de persistência do FormDin4 para o Adianti Framework. Ela detalha como extinguir VOs, reescrever DAOs como `TRecord` e tratar consultas complexas ou stored procedures legadas.
 
 ---
 
@@ -69,7 +70,7 @@ class Circunscricao extends TRecord
 Ao analisar os arquivos do diretório `dao/` legado, o Agente de IA deve classificá-los em **DAO Simples** ou **DAO Complexo** e aplicar a estratégia correta de migração.
 
 ### 🟢 DAO Simples
-* **O que é**: DAOs criados para tabelas físicas padrão que realizam operações CRUD simples (exemplo: [X_catalogo_telefonesDAO](file:///c:/wamp64/www/formDinApp/sigaweb/dao/X_catalogo_telefonesDAO.class.php), [T_circunscricaoDAO](file:///c:/wamp64/www/formDinApp/sigaweb/dao/T_circunscricaoDAO.class.php)).
+* **O que é**: DAOs criados para tabelas físicas padrão que realizam operações CRUD simples (exemplos: `dao/X_catalogo_telefonesDAO.class.php`, `dao/T_circunscricaoDAO.class.php`).
 * **Características**:
   - Mapeia diretamente uma única tabela física sem subqueries complexas ou joins estruturais em `$sqlFrom`.
   - Contém métodos CRUD padrão (`selectById`, `selectCount`, `selectAllPagination`, `insert`, `update`, `delete`).
@@ -79,7 +80,7 @@ Ao analisar os arquivos do diretório `dao/` legado, o Agente de IA deve classif
   - A manipulação e filtragem desses dados deverão ser feitas de forma nativa na View/Controller usando as APIs do Adianti (`TRepository`, `TCriteria`, etc.).
 
 ### 🟡 DAO Complexo (Classes complexas)
-* **O que é**: DAOs baseados em Views de banco de dados, subconsultas aninhadas com expressões (como `CASE WHEN`), ou lógica SQL de joins excessivamente personalizada que seria impraticável reescrever como `TRecord` direto (exemplos: [V_telefone_principal_pessoaDAO](file:///c:/wamp64/www/formDinApp/sigaweb/dao/V_telefone_principal_pessoaDAO.class.php), [V_telefone_pessoaDAO](file:///c:/wamp64/www/formDinApp/sigaweb/dao/V_telefone_pessoaDAO.class.php), [V_telefone_orgaoDAO](file:///c:/wamp64/www/formDinApp/sigaweb/dao/V_telefone_orgaoDAO.class.php)).
+* **O que é**: DAOs baseados em Views de banco de dados, subconsultas aninhadas com expressões (como `CASE WHEN`), ou lógica SQL de joins excessivamente personalizada que seria impraticável reescrever como `TRecord` direto (exemplos: `dao/V_telefone_principal_pessoaDAO.class.php`, `dao/V_telefone_pessoaDAO.class.php`, `dao/V_telefone_orgaoDAO.class.php`).
 * **Características**:
   - Lógica complexa em `$sqlFrom` contendo cláusulas `from (select ... ) as res`, `left join` cruzados, ou comandos customizados (`CASE WHEN ...`).
   - Métodos extras de negócio/específicos da aplicação (por exemplo, `selectAndar()`).

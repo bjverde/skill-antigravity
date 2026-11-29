@@ -1,9 +1,12 @@
 ---
 name: FormDin4 Menu to Adianti Menu Migration
 description: Guia completo para migração de menus legados (TMenuDhtmlx) do FormDin4 para o padrão de menu dinâmico no Adianti (MPDFT) usando TFormDinMenuBuilder.
--# 🗺️ Migração: Menu (FormDin4 para Adianti MPDFT)
+---
 
-Esta skill guia o Agente de IA na conversão estruturada de menus legados do FormDin4 (gerados por `TMenuDhtmlx`) para o formato de menu dinâmico no Adianti Framework adotado pelo MPDFT, que utiliza a classe `TFormDinMenuBuilder` dentro do arquivo `<pasta_de_destino>/menuBuilderMPDFT.php`.
+# 🗺️ Migração: Menu (FormDin4 para Adianti MPDFT)
+
+> [!NOTE]
+> Esta skill guia o Agente de IA na conversão estruturada de menus legados do FormDin4 (gerados por `TMenuDhtmlx`) para o formato de menu dinâmico no Adianti Framework adotado pelo MPDFT, que utiliza a classe `TFormDinMenuBuilder` dentro do arquivo `<pasta_de_destino>/menuBuilderMPDFT.php`.
 
 ---
 
@@ -95,6 +98,10 @@ Sempre que realizar a migração de um menu, execute o seguinte procedimento:
 3. Para cada script listado no parâmetro `$action` (ex: `modulos/x.php`), localize a correspondente classe de visualização criada sob `app/control/<nome_sistema>/views/` (conforme as diretrizes da `formdin-migration-view`).
 
 ### Passo 2: Definir Grupos de Acesso (Segurança MPDFT)
+
+> [!IMPORTANT]
+> Todos os itens restritos **devem** ficar dentro das condicionais `if (serviceAccessPermission::usuarioTemGrupo(Constantes::GRP_...))` em `menuBuilderMPDFT.php`, e toda nova classe de View precisa ter suas permissões registradas (`system_program` / `system_group_program`).
+
 1. No ecossistema MPDFT, o menu é condicionado pelas permissões de grupo.
 2. Identifique quais itens requerem privilégios restritos.
 3. Insira as chamadas `$builder->addMenuItem` correspondentes no interior dos blocos `if (serviceAccessPermission::usuarioTemGrupo(Constantes::GRP_...))` adequados em `menuBuilderMPDFT.php`.
@@ -157,7 +164,6 @@ class menuBuilderMPDFT
         return $builder;
     }
 }
-```->addMenuItem('2.3', '2', TITULO_CATALOGO_PESSOA_GERAL, 'CatalogoPessoaGeralReport', 'fas:file-pdf fa-fw #E53935');
 ```
 
 ---

@@ -17,7 +17,7 @@ description: Guia de padrões para criação, configuração e consumo de servi�
 | **Classe Base** | Herdar de `AdiantiRecordService` | Garante os métodos automáticos CRUD: `load()`, `store()`, `delete()`, `loadAll()` e `deleteAll()`. |
 | **Constantes da Classe** | `DATABASE`, `ACTIVE_RECORD` | Constantes obrigatórias indicando o arquivo `.ini` de banco de dados e a respectiva model (ex: `Contact`). |
 | **Segurança por Classe** | `REST_KEY` (Opcional - v8+) | Define uma chave de acesso única para aquela classe de serviço específica, sem precisar usar a global. |
-| **Rotas RESTful** | Padrão de 3 regras por recurso | Necessita de 3 regras de reescrita no [.htaccess](../../.htaccess) para mapear `/recurso/<id>`, `/recurso/<id>/action` e `/recurso`. |
+| **Rotas RESTful** | Padrão de 3 regras por recurso | Necessita de 3 regras de reescrita no `.htaccess` para mapear `/recurso/<id>`, `/recurso/<id>/action` e `/recurso`. |
 | **Autenticação JWT** | Rota de autenticação dedicada | Rota `/auth/<user>/<senha>` mapeada para a classe `ApplicationAuthenticationRestService`. |
 | **Transações** | Abrir/Fechar `TTransaction` explicitamente | Em métodos personalizados, abrir com `TTransaction::open('conexao')` e fechar com `TTransaction::close()`. |
 
@@ -104,7 +104,7 @@ Caso os métodos CRUD herdados não sejam suficientes, declare métodos estátic
 
 ## 🔗 Configuração de Rotas (.htaccess)
 
-Para expor o serviço como RESTful, adicione as regras de regravação no arquivo [.htaccess](../../.htaccess) da raiz. Substitua `contacts` pelo nome do recurso em minúsculas e `ContactRestService` pelo nome da classe de serviço:
+Para expor o serviço como RESTful, adicione as regras de regravação no arquivo `.htaccess` da raiz. Substitua `contacts` pelo nome do recurso em minúsculas e `ContactRestService` pelo nome da classe de serviço:
 
 ```apache
 # RESTFUL routes
@@ -152,7 +152,7 @@ return [
 ```
 
 #### Rota de Autenticação no `.htaccess`
-Adicione a rota para captura e geração de token no [.htaccess](../../.htaccess):
+Adicione a rota para captura e geração de token no `.htaccess`:
 ```apache
 RewriteRule ^auth/([A-Za-z0-9]*)/([A-Za-z0-9]*)$ rest.php?class=ApplicationAuthenticationRestService&method=getToken&login=$1&password=$2&%{QUERY_STRING} [NC]
 ```

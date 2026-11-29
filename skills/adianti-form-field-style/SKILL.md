@@ -7,9 +7,18 @@ description: >
 
 # Skill: Estilo de Código para Campos de Formulário (Adianti)
 
-Esta skill define o padrão de escrita e organização de código para a instanciação e configuração de campos de formulários (`TEntry`, `TCombo`, `TDate`, etc.) em classes `Form.php` e filtros de `List.php`.
+> [!NOTE]
+> Esta skill define o padrão de escrita e organização de código para a instanciação e configuração de campos de formulários (`TEntry`, `TCombo`, `TDate`, etc.) em classes `Form.php` e filtros de `List.php`.
 
-Existem dois padrões aceitos neste projeto: **Padrão FormDin** e **Padrão Adianti**.
+## 📐 Padrões Aceitos
+
+| Padrão | Quando Usar | Organização do Código | Rótulos (Labels) |
+| :--- | :--- | :--- | :--- |
+| **FormDin (Default)** | Sempre que o usuário não especificar outro padrão | Todas as configurações agrupadas imediatamente abaixo da instanciação de cada campo | `TFormDinLabelField::getObjTLabel("Label", $obrigatorio)` |
+| **Adianti (Sob Demanda)** | Apenas quando o usuário solicitar explicitamente | Todas as instanciações primeiro, seguidas por blocos agrupados por tipo de configuração | `new TLabel("Label", ...)` |
+
+> [!IMPORTANT]
+> Se o usuário não especificar qual padrão utilizar, **utilize sempre o Padrão FormDin**.
 
 ---
 
@@ -101,3 +110,12 @@ $row = $this->form->addFields([new TLabel("Nome", null, '14px', null, '100%'), $
 **Resumo da regra de decisão:**
 - **Padrão FormDin** = Agrupamento por objeto (DEFAULT - Use sempre, a menos que avisado do contrário).
 - **Padrão Adianti** = Agrupamento por tipo de configuração (SOB DEMANDA - Use apenas quando solicitado).
+
+---
+
+## 🏁 Checklist de Conclusão
+
+- [ ] Foi aplicado o **Padrão FormDin** por padrão (ou o **Padrão Adianti** apenas se solicitado explicitamente)?
+- [ ] No Padrão FormDin, todas as configurações de cada campo estão agrupadas logo abaixo de sua instanciação e separadas por linha em branco?
+- [ ] Os rótulos usam `TFormDinLabelField::getObjTLabel(...)` no Padrão FormDin (ou `new TLabel(...)` no Padrão Adianti)?
+- [ ] A ordem sugerida de configuração (instanciação → itens → validações → ícones → máscaras → `setMaxLength` → `setSize` → eventos) foi respeitada?

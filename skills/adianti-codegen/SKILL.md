@@ -8,21 +8,24 @@ description: >
 
 # Skill: Gerador de Telas Adianti Framework (List & Form)
 
-Esta skill fornece diretrizes e templates para a criação de telas de consulta (`List.php`) e cadastro (`Form.php`) utilizando o Adianti Framework.
+> [!NOTE]
+> Esta skill fornece diretrizes e templates para a criação de telas de consulta (`List.php`) e cadastro (`Form.php`) utilizando o Adianti Framework, integrando os padrões de campos, colunas, filtros de data e permissões do projeto.
 
-## Padrões Gerais
+## 📐 Padrões Gerais
 
-- **Herança**: Todas as classes de visualização estendem `TPage`.
-- **Banco de Dados**: Usar sempre `Constantes::DATABASE_MAIN`.
-- **Componentes de UI**: Utilizar `BootstrapFormBuilder` para formulários e `BootstrapDatagridWrapper` para listagens.
-- **Tipos de Campo Padrão**:
-    - **Texto/Geral**: `TEntry`
-    - **Chaves Estrangeiras (FK)**: `TDBCombo`
-    - **Datas**: `TDate` ou `TDateTime`. Para filtros em telas `List.php`, utilize obrigatoriamente o padrão de intervalo (De/Até) da skill **`adianti-list-daterange`**.
-- **Configuração de Campos**: Na declaração e configuração dos campos de formulários e filtros, obedeça rigorosamente a skill **`adianti-form-field-style`**, garantindo que todas as configurações de um campo fiquem agrupadas junto à sua instância.
-- **Colunas da Grid**: Para a criação de colunas no Datagrid, utilize obrigatoriamente as definições de ordenação e formatação da skill **`adianti-list-column`**.
-- **Validação de Obrigatoriedade**: Sempre verificar se o campo no banco de dados é `NOT NULL`. Se for, aplicar `$field->addValidation("Label", new TRequiredValidator());` junto da criação do campo.
-- **Metadados de Registro**: Incluir obrigatoriamente os arquivos `include_info_registro_*.php` para manter a rastreabilidade (usuário de criação/alteração e datas).
+| Elemento | Padrão Obrigatório | Referência |
+| :--- | :--- | :--- |
+| **Herança** | Todas as classes de visualização estendem `TPage` | — |
+| **Banco de Dados** | Usar sempre `Constantes::DATABASE_MAIN` | — |
+| **Componentes de UI** | `BootstrapFormBuilder` (Form) e `BootstrapDatagridWrapper` (List) | — |
+| **Texto / FK / Datas** | `TEntry`, `TDBCombo`, `TDate` ou `TDateTime` (filtros de data De/Até em `List.php`) | [adianti-list-daterange](../adianti-list-daterange/SKILL.md) |
+| **Configuração de Campos** | Agrupar configurações junto à instância do campo (Padrão FormDin default) | [adianti-form-field-style](../adianti-form-field-style/SKILL.md) |
+| **Colunas da Grid** | Ordenação obrigatória (`onReload`) e formatadores brasileiros de data/hora | [adianti-list-column](../adianti-list-column/SKILL.md) |
+| **Validação `NOT NULL`** | Aplicar `$field->addValidation("Label", new TRequiredValidator());` junto da criação do campo | — |
+| **Metadados de Registro** | Incluir `include_info_registro_*.php` (`form`, `grid`, `search`) para rastreabilidade | — |
+
+> [!IMPORTANT]
+> Sempre confira o schema/Model antes de gerar a tela: todo campo `NOT NULL` precisa de `TRequiredValidator`, toda coluna de data em listagem precisa do filtro De/Até e toda tela gerada exige registro de permissão (`adianti-permission`).
 
 ---
 
@@ -203,7 +206,17 @@ class <Nome>Form extends TPage
 
 ## Processo de Finalização
 
-Após a geração das telas (List & Form), você **DEVE obrigatoriamente** realizar o registro de permissões no banco de dados e no menu do sistema seguindo a **Skill: `adianti-permission`**.
+Após a geração das telas (List & Form), você **DEVE obrigatoriamente** realizar o registro de permissões no banco de dados e no menu do sistema seguindo as skills [adianti-permission](../adianti-permission/SKILL.md) e [adianti-menuxml](../adianti-menuxml/SKILL.md):
 
-1. Gere os inserts SQL para `system_program` e `system_group_program`.
+1. Gere os inserts SQL para `system_program` e `system_group_program` (via [adianti-migration](../adianti-migration/SKILL.md)).
 2. Adicione a entrada no `menu.xml` (geralmente apenas para a tela `List`).
+
+---
+
+## 🏁 Checklist de Conclusão
+
+- [ ] As classes `<Nome>List` e `<Nome>Form` estendem `TPage` e usam `Constantes::DATABASE_MAIN`?
+- [ ] Todos os campos seguem o estilo de [adianti-form-field-style](../adianti-form-field-style/SKILL.md) e campos `NOT NULL` têm `TRequiredValidator`?
+- [ ] Filtros de data em `List.php` seguem [adianti-list-daterange](../adianti-list-daterange/SKILL.md) e colunas seguem [adianti-list-column](../adianti-list-column/SKILL.md)?
+- [ ] Os includes `include_info_registro_form.php`, `include_info_registro_grid.php` e `include_info_registro_search.php` foram adicionados?
+- [ ] Foram gerados os registros de permissão (`adianti-permission`) e a entrada no menu (`adianti-menuxml`)?

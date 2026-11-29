@@ -12,15 +12,18 @@ description: Guia de migração e criação do arquivo ServidorConfig.class.php 
 
 ## 📐 Padrões Técnicos e Diretrizes
 
-Todos os arquivos `ServidorConfig.class.php` gerados na pasta de destino devem respeitar rigorosamente a estrutura demonstrada no exemplo [ServidorConfig.class.php](../../../app/control/ServidorConfig.class.php).
+Todos os arquivos `ServidorConfig.class.php` gerados na pasta de destino devem respeitar rigorosamente a estrutura de referência do projeto (`app/control/ServidorConfig.class.php`).
+
+> [!IMPORTANT]
+> Utilize sempre `TFormDinIniFileHandler` para leitura do `.ini` e garanta o tratamento de `LogicException` em `getKeyInSection` retornando `null` para chaves ausentes.
 
 | Elemento / Regra | Detalhamento / Diretriz | Exemplo |
 | :--- | :--- | :--- |
 | **Localização do Destino** | Sempre deve ser gerado no caminho relativo `<pasta_de_destino>/app/ServidorConfig.class.php`. | `C:\destino\app\ServidorConfig.class.php` |
 | **Constante da Configuração** | `const NOME_ARQUIVO_CONFIG` deve vir do valor definido no controller herdado do FormDin 4. | `const NOME_ARQUIVO_CONFIG = 'sisas.ini';` |
 | **Leitor de INI** | Usar obrigatoriamente a classe utilitária `TFormDinIniFileHandler`. | `$this->formDinIniFile = new TFormDinIniFileHandler($this->ini_path);` |
-| **Tratamento de Exceção de Chaves** | No método `getKeyInSection`, capturar `LogicException` para retornar `null` caso a chave não exista na seção. | Ver bloco `try-catch` no exemplo [ServidorConfig.class.php](../../../app/control/ServidorConfig.class.php#L51-L62) |
-| **Mapeamento de Drivers PDO** | Método `getPdoDriverKeyInSection` deve mapear de forma uniforme bancos de dados para seus respectivos drivers PDO. | Ver mapeamento no exemplo [ServidorConfig.class.php](../../../app/control/ServidorConfig.class.php#L63-L85) |
+| **Tratamento de Exceção de Chaves** | No método `getKeyInSection`, capturar `LogicException` para retornar `null` caso a chave não exista na seção. | Bloco `try-catch (LogicException $e)` em `app/control/ServidorConfig.class.php` |
+| **Mapeamento de Drivers PDO** | Método `getPdoDriverKeyInSection` deve mapear de forma uniforme bancos de dados para seus respectivos drivers PDO. | Mapeamento de drivers em `app/control/ServidorConfig.class.php` |
 
 ---
 

@@ -66,7 +66,7 @@ Antes de finalizar, valide o conteúdo com estes princípios:
 ## 💾 Integração Git (Repositório `skill-antigravity`)
 Ao concluir uma nova skill, lembre-se:
 1.  Criar a nova pasta em `.agent/skills/<nova-skill>/`.
-2.  Adicionar a nova skill à tabela no principal [README.md](../../.agent/README.md).
+2.  Adicionar a nova skill à tabela no principal [README.md](../../README.md).
 3.  Sugerir ao usuário o **Commit** no repositório de skills.
 
 > [!IMPORTANT]

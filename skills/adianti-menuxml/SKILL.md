@@ -7,7 +7,8 @@ description: >
 
 # Skill: Gerador de Menu (Adianti Framework)
 
-Esta skill é responsável por adicionar novas opções de navegação no arquivo central de interface `system/menu.xml`.
+> [!NOTE]
+> Esta skill é responsável por adicionar novas opções de navegação no arquivo central de interface `system/menu.xml`, garantindo que a classe já possua permissões registradas antes da inclusão.
 
 ## 🛠️ Procedimento Interno para o Agente (IA)
 
@@ -41,6 +42,14 @@ O item deve ser inserido dentro do nó `<menu>` ou de um `<menugroup>` existente
 
 > [!TIP]
 > **Hierarquia**: Se o usuário não especificar o grupo, procure por um grupo relacionado (ex: "Cadastros", "Relatórios") ou adicione na raiz do menu.
+
+---
+
+## 🏁 Checklist de Conclusão
+
+- [ ] A classe Controller referenciada em `<action>` existe em `app/control/`?
+- [ ] A permissão de acesso já foi registrada (ou o usuário foi avisado para criar a migration via [adianti-migration](../adianti-migration/SKILL.md))?
+- [ ] O `label` está em Pascal Case, o `icon` usa prefixo `fas:` e o XML permanece bem formado?
 
 ---
 *Skill ativada por: "adicionar ao menu", "editar menu.xml", "nova entrada no menu".*
