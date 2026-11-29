@@ -1,12 +1,20 @@
 ---
 name: Adianti REST Services
-description: Guia de padrões para criação, configuração e consumo de serviços REST, RESTful e RESTful seguro com token JWT no Adianti Framework.
+description: >
+  Guia completo para criação, segurança, rotas e consumo de Web Services REST, RESTful e JWT
+  no Adianti Framework 8 (AdiantiRecordService, AdiantiRestService, strict_request, ATTRIBUTES,
+  REST_KEY, rest-secure.php, .htaccess RESTful, countAll, filtros, request_log e endpoints
+  nativos /users e /user-groups do Template).
+  TRIGGER: REST, RESTful, API, Web Service, JWT, Bearer, Basic Auth, AdiantiRecordService,
+  AdiantiRestService, REST_KEY, ATTRIBUTES, strict_request, rest.php, rest-secure.php,
+  request_log, endpoint, /users.
 ---
 
-# 🌐 Adianti REST Services Skill
+# 🌐 Adianti REST Services Skill (Adianti Framework 8)
 
 > [!NOTE]
-> Este guia estabelece os padrões e práticas recomendadas para a implementação de Web Services no Adianti Framework (v8 e anteriores), detalhando as abordagens de serviços REST tradicionais, RESTful baseados em rotas e RESTful seguros utilizando tokens JWT.
+> Este guia estabelece os padrões oficiais para criar, proteger, auditar e consumir Web Services REST, RESTful e JWT no Adianti Framework 8 / Template.
+> Para exemplos completos de consumo em **PHP, JavaScript e cURL** e uso dos endpoints nativos **`/users` e `/user-groups`**, consulte [consumption_and_users.md](./references/consumption_and_users.md).
 
 ---
 
@@ -14,222 +22,167 @@ description: Guia de padrões para criação, configuração e consumo de servi�
 
 | Elemento | Regra | Detalhamento |
 | :--- | :--- | :--- |
-| **Classe Base** | Herdar de `AdiantiRecordService` | Garante os métodos automáticos CRUD: `load()`, `store()`, `delete()`, `loadAll()` e `deleteAll()`. |
-| **Constantes da Classe** | `DATABASE`, `ACTIVE_RECORD` | Constantes obrigatórias indicando o arquivo `.ini` de banco de dados e a respectiva model (ex: `Contact`). |
-| **Segurança por Classe** | `REST_KEY` (Opcional - v8+) | Define uma chave de acesso única para aquela classe de serviço específica, sem precisar usar a global. |
-| **Rotas RESTful** | Padrão de 3 regras por recurso | Necessita de 3 regras de reescrita no `.htaccess` para mapear `/recurso/<id>`, `/recurso/<id>/action` e `/recurso`. |
-| **Autenticação JWT** | Rota de autenticação dedicada | Rota `/auth/<user>/<senha>` mapeada para a classe `ApplicationAuthenticationRestService`. |
-| **Transações** | Abrir/Fechar `TTransaction` explicitamente | Em métodos personalizados, abrir com `TTransaction::open('conexao')` e fechar com `TTransaction::close()`. |
+| **Classe Base (CRUD)** | Herdar de `AdiantiRecordService` | Herda `load()`, `store()`, `delete()`, `loadAll()`, `deleteAll()`, `countAll()` e `handle()`. |
+| **Service Customizado (sem CRUD de 1 tabela)** | Implementar `AdiantiRestService` | Obrigatório quando `'strict_request' => '1'` (Adianti 8.1+): `class MinhaService implements AdiantiRestService`. |
+| **Constantes Obrigatórias** | `DATABASE`, `ACTIVE_RECORD` | `DATABASE` aponta para `app/config/<conexao>.php` (ou `.ini` legado) e `ACTIVE_RECORD` para a Model `TRecord`. |
+| **Filtro de Atributos Expostos** | `const ATTRIBUTES = [...]` | **Recomendado em produção:** limita quais colunas da Model retornam no JSON (protege senhas, CPF, tokens). |
+| **Segurança por Classe (v8+)** | `const REST_KEY = '...'` | Define uma chave Basic exclusiva para aquele Service sem depender da chave global `rest_key`. |
+| **Rotas RESTful** | 3 regras no `.htaccess` por recurso | Mapeia `/recurso/<id>`, `/recurso/<id>/<metodo>` e `/recurso` (requer `AllowOverride All` no Apache). |
+| **Autenticação JWT** | Rota `/auth/<user>/<senha>` | Mapeada para `ApplicationAuthenticationRestService::getToken`. Token expira em **3 horas** (default) e cria sessão temporária (`TSession::getValue('login')`). |
+| **Transações em Métodos Próprios** | `TTransaction::open()` / `close()` + `try/catch/rollback()` | Sempre encapsule operações manuais em `try/catch` chamando `TTransaction::rollback()` em caso de erro. |
+| **Auditoria de Requisições** | `request_log` em `application.php` | Habilita `SystemRequestLogService` com `'request_log_types' => 'cli,web,rest'` gravando em `system_request_log`. |
 
 ---
 
-## 🚀 Habilitação do Servidor
+## 🚀 Habilitação e Pré-Requisitos do Servidor
 
-Para colocar o servidor REST ou RESTful no ar, o primeiro passo é renomear o arquivo do servidor no diretório raiz:
+Pré-requisitos no diretório raiz do Template:
+1. **Apache:** habilitar `AllowOverride All` no `apache2.conf`/`httpd.conf` para leitura do `.htaccess`.
+2. **Rotas:** renomear `htaccess-dist` para `.htaccess`.
+3. **Servidor REST:**
+   - **RESTful Seguro com Basic / JWT (Recomendado):** renomear `rest-secure.php.dist` para `rest.php`.
+   - **REST Comum (sem segurança nativa):** renomear `rest.php.dist` para `rest.php`.
+4. **Classes de Autenticação (Template):** garantir presença de `app/service/auth/ApplicationAuthenticationRestService.php` e `ApplicationAuthenticationService.php`.
 
-- **Para REST Comum (Sem segurança nativa)**:
-  Renomear `rest.php.dist` para `rest.php`.
-  > [!WARNING]
-  > Este método expõe as classes do framework sem controle prévio. É fundamental implementar validações ou filtros dentro de `rest.php`.
-
-- **Para RESTful Seguro (Com Basic/JWT)**:
-  Renomear `rest-secure.php.dist` para `rest.php`.
+> [!WARNING]
+> **HTTPS Obrigatório:** nunca trafegue `Authorization: Basic` ou credenciais de `/auth/<user>/<senha>` em HTTP puro — como Basic não criptografa o cabeçalho, utilize **HTTPS** em produção. Ao usar `rest.php.dist` puro, implemente controle explícito de acesso antes de expor o endpoint.
 
 ---
 
 ## 🛠️ Como Criar uma Classe de Serviço
 
-A classe de serviço atua como fachada, expondo dados da tabela representados por uma model.
+### 1. Model (`TRecord`)
+Crie ou reutilize a Model em `app/model/` seguindo rigorosamente a skill [adianti_persistence](../adianti_persistence/SKILL.md).
 
-### 1. Criar a Model (se já não existir)
-Criar em `app/model/<Model>.php`:
+### 2. Service CRUD (`AdiantiRecordService`)
+Crie em `app/service/<Modulo>/<Entidade>RestService.php`:
+
 ```php
 <?php
-class Contact extends TRecord
-{
-    const TABLENAME = 'contact';
-    const PRIMARYKEY= 'id';
-    const IDPOLICY =  'max'; // {max, serial}
-    
-    public function __construct($id = NULL, $callObjectLoad = TRUE)
-    {
-        parent::__construct($id, $callObjectLoad);
-        parent::addAttribute('name');
-        parent::addAttribute('email');
-        parent::addAttribute('number');
-        parent::addAttribute('address');
-        parent::addAttribute('notes');
-    }
-}
-```
 
-### 2. Criar a Service
-Criar em `app/service/<Model>RestService.php`. Ela deve herdar de `AdiantiRecordService`:
-```php
-<?php
 class ContactRestService extends AdiantiRecordService
 {
-    const DATABASE      = 'contacts'; // Refere-se a app/config/contacts.ini
-    const ACTIVE_RECORD = 'Contact';   // Refere-se à model Contact
-    
-    // OPCIONAL (v8+): Chave de autorização específica para esta classe
-    // const REST_KEY = 'minha_chave_secreta_super_forte_aqui';
+    const DATABASE      = 'contacts';            // app/config/contacts.php
+    const ACTIVE_RECORD = 'Contact';             // app/model/Contact.php
+    const ATTRIBUTES    = ['id', 'name', 'email']; // Opcional: restringe campos expostos no JSON
+
+    // Opcional (Adianti 8+): chave exclusiva para este Service (sobrescreve a global)
+    // const REST_KEY = 'chave_secreta_forte_desta_classe';
+
+    /**
+     * Exemplo de método personalizado com controle transacional seguro
+     */
+    public static function getBetween($request)
+    {
+        try {
+            TTransaction::openFake(self::DATABASE); // openFake para consulta somente leitura
+            $response = [];
+
+            $all = Contact::where('id', '>=', $request['from'])
+                          ->where('id', '<=', $request['to'])
+                          ->load();
+
+            foreach ($all as $contact) {
+                $response[] = $contact->toArray(self::ATTRIBUTES);
+            }
+
+            TTransaction::close();
+            return $response;
+        } catch (Exception $e) {
+            TTransaction::rollback();
+            throw $e;
+        }
+    }
 }
 ```
 
-### 3. Métodos Personalizados e Transações
-Caso os métodos CRUD herdados não sejam suficientes, declare métodos estáticos ou dinâmicos que manipulem as transações manualmente.
+### 3. Service Personalizado sem Herdar `AdiantiRecordService` (Strict Requests — v8.1+)
+
+> [!IMPORTANT]
+> Se `'strict_request' => '1'` estiver ativo em `app/config/application.php` (Cap. 6.3.8), qualquer Service que **não** estenda `AdiantiRecordService` **deve** implementar a interface `AdiantiRestService`, caso contrário o framework bloqueia a execução.
+
 ```php
-    public static function getBetween($request)
+<?php
+
+class IntegracaoExternaService implements AdiantiRestService
+{
+    public static function consultarStatus($request)
     {
-        TTransaction::open(self::DATABASE); // Utiliza a conexão do banco configurada
-        $response = array();
-        
-        // Exemplo de busca personalizada por intervalo
-        $all = Contact::where('id', '>=', $request['from'])
-                      ->where('id', '<=', $request['to'])
-                      ->load();
-                      
-        foreach ($all as $contact)
-        {
-            $response[] = $contact->toArray();
-        }
-        
-        TTransaction::close(); // SEMPRE feche a transação após o uso
-        return $response;
+        return ['online' => true, 'timestamp' => date('c')];
     }
+}
 ```
 
 ---
 
-## 🔗 Configuração de Rotas (.htaccess)
+## 🔗 Rotas `.htaccess` e Matriz de Endpoints
 
-Para expor o serviço como RESTful, adicione as regras de regravação no arquivo `.htaccess` da raiz. Substitua `contacts` pelo nome do recurso em minúsculas e `ContactRestService` pelo nome da classe de serviço:
+### 1. Regras no `.htaccess` (3 regras por recurso RESTful)
 
 ```apache
-# RESTFUL routes
+# RESTFUL routes (substitua "contacts" e "ContactRestService")
 RewriteRule ^contacts/([A-Za-z0-9]*)$ rest.php?class=ContactRestService&method=handle&id=$1&%{QUERY_STRING} [NC]
 RewriteRule ^contacts/([A-Za-z-_0-9]*)/([A-Za-z-_0-9]*)$ rest.php?class=ContactRestService&method=$2&id=$1&%{QUERY_STRING} [NC]
 RewriteRule ^contacts$ rest.php?class=ContactRestService&method=handle&%{QUERY_STRING} [NC]
-```
 
----
-
-## 🛡️ Camada de Segurança e Autenticação
-
-O Adianti Framework fornece três formas principais de validação em serviços usando `rest-secure.php` (renomeado para `rest.php`):
-
-### 1. Autorização Global (Basic Auth)
-Configura-se uma chave global `rest_key` no arquivo de preferências gerais:
-No arquivo `app/config/application.php`:
-```php
-return [
-    'general' => [
-        // Outros parâmetros...
-        'rest_key' => 'sua_chave_global_aqui',
-    ]
-];
-```
-O consumo do serviço exigirá o cabeçalho HTTP:
-`Authorization: Basic sua_chave_global_aqui`
-
-### 2. Autorização por Classe (REST_KEY)
-A partir da versão 8+, você pode isolar o acesso definindo uma constante `REST_KEY` dentro do Service correspondente (conforme visto na seção anterior). O consumo segue exigindo `Authorization: Basic sua_chave_da_classe`.
-
-### 3. Autenticação Baseada em Token JWT
-Ideal quando é necessário identificar o usuário logado para auditoria e logs (`TSession::getValue('login')`).
-
-#### Configuração Pré-requisito
-No arquivo `app/config/application.php`, defina uma `seed` de criptografia forte:
-```php
-return [
-    'general' => [
-        // Outros parâmetros...
-        'rest_key' => 'sua_chave_global_aqui',
-        'seed' => 'sdf76oasdif7a_sua_semente_aqui'
-    ]
-];
-```
-
-#### Rota de Autenticação no `.htaccess`
-Adicione a rota para captura e geração de token no `.htaccess`:
-```apache
+# Rota de geração de Token JWT
 RewriteRule ^auth/([A-Za-z0-9]*)/([A-Za-z0-9]*)$ rest.php?class=ApplicationAuthenticationRestService&method=getToken&login=$1&password=$2&%{QUERY_STRING} [NC]
 ```
 
+### 2. Matriz de Operações (`AdiantiRecordService`)
+
+| Operação | RESTful (Verbo + Rota) | REST Tradicional (`rest.php`) | Parâmetros / Payload |
+| :--- | :--- | :--- | :--- |
+| **Carregar 1** | `GET /contacts/1` | `GET` `method=load&id=1` | `id` |
+| **Listar vários** | `GET /contacts` | `GET` `method=loadAll` | `filters` (`[['campo','op','val']]`), `order`, `direction`, `limit`, `offset` |
+| **Contar vários** | — *(ou rota customizada)* | `GET` `method=countAll` | `filters` |
+| **Criar** | `POST /contacts` | `POST` `method=store` | JSON/body com atributos (sem `id`) |
+| **Alterar** | `PUT /contacts/1` | `POST` `method=store` | JSON/body com atributos (com `id`) |
+| **Excluir 1** | `DELETE /contacts/1` | `POST` `method=delete` | `id` |
+| **Excluir vários** | `DELETE /contacts` | `POST` `method=deleteAll` | `filters` (`[['id','>',5]]`) |
+| **Método próprio** | `GET /contacts/1/name` | `GET`/`POST` `method=getBetween` | Parâmetros livres em `$request` |
+
+> [!TIP]
+> O Template também já traz endpoints RESTful prontos para gestão de usuários (`/users` — `GET`, `POST`, `PUT`, `DELETE`) e vínculos de grupo (`/user-groups` — `POST`). Veja exemplos prontos em [consumption_and_users.md](./references/consumption_and_users.md).
+
 ---
 
-## 📲 Exemplos de Consumo da API
+## 🛡️ Configuração de Segurança e Logs (`app/config/application.php`)
 
-Abaixo, veja como realizar as requisições de consumo tanto de forma simples (Basic) quanto segura com JWT.
-
-### Obtenção de Token e Consumo RESTful Seguro (JWT)
-
-````carousel
 ```php
-// Consumo em PHP (usando cURL ou função nativa request.php)
-require_once 'request.php';
+<?php
+return [
+    'general' => [
+        'timezone'            => 'America/Sao_Paulo',
+        'language'            => 'pt',
+        'application'         => 'template',
+        'theme'               => 'adminbs5',
+        'strict_request'      => '1', // Restringe execução a TPage/TWindow/AdiantiController, AdiantiRecordService/AdiantiRestService e AdiantiJob
+        'rest_key'            => 'sua_chave_global_forte', // Basic Auth global
+        'seed'                => 'semente_criptografica_forte_jwt', // Assinatura JWT
+        'request_log'         => '1', // Opcional: audita chamadas em system_request_log
+        'request_log_service' => 'SystemRequestLogService',
+        'request_log_types'   => 'cli,web,rest',
+    ],
+];
+```
 
-try {
-    // 1. Solicita o Token JWT usando Basic Auth (Credenciais do Usuário)
-    $location = 'http://localhost/contacts/auth/admin/admin';
-    $token = request($location, 'GET', [], 'Basic 123'); // "123" é a rest_key global
-    
-    // 2. Consome o recurso RESTful passando o Token JWT como Bearer
-    $location = 'http://localhost/contacts/contacts/1';
-    $response = request($location, 'GET', [], 'Bearer ' . $token);
-    
-    print_r($response);
-} catch (Exception $e) {
-    echo 'Erro: ' . $e->getMessage();
-}
-```
-<!-- slide -->
-```javascript
-// Consumo em Javascript/jQuery
-// 1. Obtenção do Token JWT
-$.ajax({
-    type: 'GET',
-    url: 'http://localhost/contacts/auth/admin/admin',
-    headers: {
-        'Authorization': 'Basic 123' // Chave Global rest_key
-    },
-    success: function(token) {
-        // 2. Consumo com o Token recebido
-        $.ajax({
-            type: 'GET',
-            url: 'http://localhost/contacts/contacts/1',
-            headers: {
-                'Authorization': 'Bearer ' + token
-            },
-            success: function(response) {
-                console.log('Dados do Contato:', response.data);
-            }
-        });
-    }
-});
-```
-<!-- slide -->
-```bash
-# Consumo via Terminal/cURL (Shell)
-# 1. Geração do Token
-token=$(curl -s -H 'Authorization: Basic 123' http://localhost/contacts/auth/admin/admin)
+### Quando escolher cada modelo de autorização
 
-# 2. Chamada RESTful Bearer
-curl -i -X GET \
-  -H "Authorization: Bearer $token" \
-  https://localhost/contacts/contacts/1
-```
-````
+| Modelo | Header HTTP | Quando usar |
+| :--- | :--- | :--- |
+| **Chave Global (`rest_key`)** | `Authorization: Basic <rest_key>` | Integrações sistema-a-sistema onde o perfil de usuário não é relevante. |
+| **Chave por Classe (`const REST_KEY`)** | `Authorization: Basic <REST_KEY>` | Isolar integrações diferentes por Service com chaves independentes (v8+). |
+| **Token JWT (Bearer)** | `Authorization: Bearer <token>` | Quando o usuário logado importa (permissões, `TSession::getValue('login')`, logs de auditoria). Expira em **3 horas** (default). |
 
 ---
 
-## 🏁 Checklist de Conclusão para o Agente
+## 🏁 Checklist de Conclusão
 
-- [ ] O arquivo do servidor foi configurado? (`rest-secure.php.dist` -> `rest.php`)
-- [ ] A chave `rest_key` e a `seed` de geração foram configuradas em `app/config/application.php`?
-- [ ] A nova classe herdada de `AdiantiRecordService` foi criada dentro de `app/service/`?
-- [ ] Foram definidas as constantes obrigatórias `DATABASE` e `ACTIVE_RECORD`?
-- [ ] As 3 rotas do recurso foram mapeadas no arquivo `.htaccess`?
-- [ ] Em caso de transação em métodos próprios, o bloco `TTransaction::open()` e `TTransaction::close()` foi devidamente encapsulado?
-- [ ] O cabeçalho adequado (`Basic` ou `Bearer`) é enviado nos testes de integração?
+- [ ] `rest-secure.php.dist` foi renomeado para `rest.php` e `htaccess-dist` para `.htaccess` (com `AllowOverride All` no Apache)?
+- [ ] `rest_key`, `seed` (para JWT) e, quando aplicável, `strict_request` e `request_log` (`rest`) foram configurados em `app/config/application.php`?
+- [ ] A classe de serviço foi criada em `app/service/` herdando `AdiantiRecordService` (ou implementando `AdiantiRestService` para serviços customizados)?
+- [ ] Constantes `DATABASE` (apontando para `app/config/<db>.php`) e `ACTIVE_RECORD` foram definidas, e `const ATTRIBUTES` foi configurado se houver campos sensíveis na Model?
+- [ ] As 3 rotas RESTful do recurso (e `/auth/...` para JWT) foram adicionadas ao `.htaccess`?
+- [ ] Métodos personalizados encapsulam `TTransaction::open`/`openFake` e `close()` dentro de `try/catch` com `TTransaction::rollback()`?
+- [ ] Os testes de integração validaram o cabeçalho (`Basic` ou `Bearer`), o retorno JSON `{"status":"success","data":...}` e uso de HTTPS em produção?
