@@ -14,7 +14,7 @@ Use este workflow para converter um arquivo PDF existente em um documento Markdo
 
 // turbo
 ```powershell
-python .agent/skills/pdf_to_markdown/scripts/pdf2md.py --input "document/livro_adianti.pdf" --output "document/extracao.md" --start 34 --end 97
+python .agent/skills/pdf_to_markdown/scripts/pdf2md.py --input "document/livro.pdf" --output "document/extracao.md" --start 34 --end 97
 ```
 
 > [!TIP]
