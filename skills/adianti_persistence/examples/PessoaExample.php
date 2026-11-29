@@ -1,22 +1,25 @@
 <?php
 
 /**
- * Exemplo de Modelo Adianti com Relacionamentos e Campos Automáticos
- * Baseado em system/app/model/Pessoa.php
+ * Exemplo de Modelo Adianti 8 seguindo o padrão completo da skill adianti_persistence.
  */
 class PessoaExample extends TRecord
 {
     const TABLENAME  = 'pessoa';
     const PRIMARYKEY = 'id';
-    const IDPOLICY   = 'uuid'; // UUID para chaves primárias (como em VendaCertificado)
+    const IDPOLICY   = 'serial'; // {max, serial, uuid}
 
-    const DELETEDAT  = 'deleted_at';
+    // Campos automáticos de timestamp / Soft Delete
     const CREATEDAT  = 'created_at';
-    const UPDATEDAT  = 'update_at';
-    
-    // Campo personalizado para o vendedor/usuário que criou o registro
-    const CREATED_BY_USER_ID = 'vendedor_id'; 
+    const UPDATEDAT  = 'updated_at';
+    const DELETEDAT  = 'deleted_at';
 
+    // Auditoria automática de usuário (padrão nativo do Adianti Template)
+    const CREATEDBY  = 'created_by';
+    const UPDATEDBY  = 'updated_by';
+    const USERBYATT  = 'userid'; // {userid, login, usercustomcode}
+
+    // Propriedades tipadas para cada FK/associação
     private SystemUnit $system_unit;
     private TipoCliente $tipo_cliente;
 
@@ -31,15 +34,50 @@ class PessoaExample extends TRecord
         parent::addAttribute('nome');
         parent::addAttribute('documento');
         parent::addAttribute('email');
-        parent::addAttribute('vendedor_id');
         parent::addAttribute('created_at');
-        parent::addAttribute('update_at');
+        parent::addAttribute('updated_at');
         parent::addAttribute('deleted_at');
+        parent::addAttribute('created_by');
+        parent::addAttribute('updated_by');
     }
 
     /**
-     * RELACIONAMENTO N:1 (Associação) - Lazy Load
+     * Encapsulamento: validação de e-mail ao atribuir $pessoa->email
      */
+    public function set_email($value)
+    {
+        if (!empty($value) && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            throw new Exception("E-mail inválido: '{$value}'");
+        }
+        $this->data['email'] = $value;
+    }
+
+    /**
+     * RELACIONAMENTO N:1 (Associação) - SystemUnit
+     */
+    public function set_system_unit(SystemUnit $object)
+    {
+        $this->system_unit = $object;
+        $this->system_unit_id = $object->id;
+    }
+
+    public function get_system_unit()
+    {
+        if (empty($this->system_unit)) {
+            $this->system_unit = new SystemUnit($this->system_unit_id);
+        }
+        return $this->system_unit;
+    }
+
+    /**
+     * RELACIONAMENTO N:1 (Associação) - TipoCliente
+     */
+    public function set_tipo_cliente(TipoCliente $object)
+    {
+        $this->tipo_cliente = $object;
+        $this->tipo_cliente_id = $object->id;
+    }
+
     public function get_tipo_cliente()
     {
         if (empty($this->tipo_cliente)) {
@@ -49,7 +87,7 @@ class PessoaExample extends TRecord
     }
 
     /**
-     * RELACIONAMENTO 1:N (Coleção)
+     * RELACIONAMENTO 1:N (Coleção Lazy)
      */
     public function getPessoaContatos()
     {
@@ -59,36 +97,56 @@ class PessoaExample extends TRecord
     }
 
     /**
-     * Método Auxiliar: Retorna lista de contatos em formato de String
-     * Padrão comum em modelos complexos como VendaCertificado
+     * VIRTUAL DATA (_to_string) - Padrão Adianti Builder para DataGrids
      */
-    public function get_contatos_to_string()
+    public function set_pessoa_endereco_cidade_to_string($pessoa_endereco_cidade_to_string)
     {
-        $values = PessoaContato::where('pessoa_id', '=', $this->id)->getIndexedArray('id', 'valor');
+        if (is_array($pessoa_endereco_cidade_to_string)) {
+            $values = Cidade::where('id', 'in', $pessoa_endereco_cidade_to_string)->getIndexedArray('nome', 'nome');
+            $this->pessoa_endereco_cidade_to_string = implode(', ', $values);
+        } else {
+            $this->pessoa_endereco_cidade_to_string = $pessoa_endereco_cidade_to_string;
+        }
+
+        $this->vdata['pessoa_endereco_cidade_to_string'] = $this->pessoa_endereco_cidade_to_string;
+    }
+
+    public function get_pessoa_endereco_cidade_to_string()
+    {
+        if (!empty($this->pessoa_endereco_cidade_to_string)) {
+            return $this->pessoa_endereco_cidade_to_string;
+        }
+
+        $values = PessoaEndereco::where('pessoa_id', '=', $this->id)->getIndexedArray('cidade_id', '{cidade->nome}');
         return implode(', ', $values);
     }
 
     /**
-     * HOOK: onBeforeDelete
-     * Executado antes da exclusão. Usado para validação de integridade manual.
+     * Verificação nativa de dependências na exclusão (gera mensagem amigável automática)
      */
-    public function onBeforeDelete()
+    public function delete($id = NULL)
     {
-        // Verifica se há endereços vinculados
-        if (PessoaEndereco::where('pessoa_id', '=', $this->id)->first()) {
-            throw new Exception("Não é possível excluir esta pessoa pois ela possui endereços cadastrados.");
-        }
+        $id = isset($id) ? $id : $this->id;
+        parent::checkDependencies('PessoaEndereco', 'pessoa_id', $id, 'Endereço');
+        parent::checkDependencies('VendaCertificado', 'pessoa_id', $id, 'Venda de Certificado');
+        parent::delete($id);
+    }
 
-        // Verifica se há vendas vinculadas (como em VendaCertificado)
-        if (VendaCertificado::where('pessoa_id', '=', $this->id)->first()) {
-            throw new Exception("Não é possível excluir esta pessoa pois ela possui vendas vinculadas.");
+    /**
+     * HOOK: onBeforeDelete
+     * Alternativa para validações de negócio customizadas antes da exclusão.
+     */
+    public function onBeforeDelete($object)
+    {
+        if (FinanceiroTitulo::where('pessoa_id', '=', $this->id)->where('status', '=', 'ABERTO')->first()) {
+            throw new Exception('Não é possível excluir esta pessoa enquanto houver títulos financeiros em aberto.');
         }
     }
 
     /**
      * Exemplo de busca filtrada usando Fluent API
      */
-    public static function buscarPorDocumento($doc)
+    public static function buscarPorDocumento(string $doc)
     {
         return self::where('documento', '=', $doc)->first();
     }
