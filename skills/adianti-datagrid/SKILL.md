@@ -30,6 +30,7 @@ Consulte os guias complementares sob demanda conforme a necessidade da tela:
 | :--- | :--- | :--- |
 | **Transformers, Cálculos, Agrupamento & UX (8.7+)** | Moeda, badges, links, imagens, `TProgressBar`, `enableTotal`, `setTotalFunction`, `addGroup`/`setGroupColumn`, Popover condicional, scroll, `enableAutoHide`, DataTables, `enableSearch` (grid e coluna), `disableHtmlConversion` | [columns_transformers_calculations.md](references/columns_transformers_calculations.md) |
 | **Exportação, Impressão & Operações em Lote (8.7+)** | Exportar CSV/PDF, `prepareForPrinting`/`disablePrinting`, edição inline nativa (`setEditAction`), inputs inline (`TEntry`), `TCheckButton`, `setMutationAction`, edição instantânea (`5.5.1`), exclusão em lote (`5.5.2`) e seleção entre páginas (`5.5.3`) | [actions_export_batch.md](references/actions_export_batch.md) |
+| **DataGrid em Mestre-Detalhe (Subitens)** | Grade temporária com `generateHiddenFields()`, edição e exclusão de linhas com `replaceRowById()` e `removeRowById()` para formulários de pedidos/vendas | [adianti-master-detail](../adianti-master-detail/SKILL.md) |
 
 ---
 

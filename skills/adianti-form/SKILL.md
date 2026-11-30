@@ -34,7 +34,8 @@ Consulte os guias complementares sob demanda conforme a necessidade da tela:
 | :--- | :--- | :--- |
 | **Estilo de Código dos Campos** | Qual padrão aplicar na declaração/ordenação de campos e labels (**FormDin default** vs **Adianti sob demanda**) | [adianti-form-field-style](../adianti-form-field-style/SKILL.md) |
 | **Campos, Seleções & Mídia (8.7+)** | Seleções estáticas (`setUseSwitch`, `setBooleanMode`), `TDB*` (`TDBCombo`, `TDBMultiCombo`, `TDBUniqueSearch`, `TDBMultiSearch`, `TDBCheckList`, `TDBArrowStep`), `TDBSeekButton`, `TSortList`, `TLikertScale`, `TSignaturePad`, `THtmlEditor`, Barcode/QRCode, `TImageCropper`, `TFile`/`TMultiFile` + `AdiantiFileSaveTrait` | [fields_and_selections.md](references/fields_and_selections.md) |
-| **Máscaras, Validações, Interações & Mestre-Detalhe (8.7+)** | `setMask`, `TNumeric`, `TEntry::changeMask`, `setDatabaseMask`, validadores nativos e customizados (`TFieldValidator`), `setChangeAction`, `setExitAction`, `TForm::sendData`, `TCombo::reload`, `enableField`/`disableField`, `TFieldList` (com `sendData`/`setTotalUpdateAction`) e Mestre-Detalhe | [validations_masks_interactions.md](references/validations_masks_interactions.md) |
+| **Máscaras, Validações & Interações (8.7+)** | `setMask`, `TNumeric`, `TEntry::changeMask`, `setDatabaseMask`, validadores nativos e customizados (`TFieldValidator`), `setChangeAction`, `setExitAction`, `TForm::sendData`, `TCombo::reload`, `enableField`/`disableField` e `TFieldList` (com `sendData`/`setTotalUpdateAction`) | [validations_masks_interactions.md](references/validations_masks_interactions.md) |
+| **Mestre-Detalhe Completo (Vendas/Pedidos)** | Arquitetura completa de Mestre-Detalhe (`SaleForm` com DataGrid temporária, `generateHiddenFields`, ações de linha, recálculo e gravação atômica em transação) | [adianti-master-detail](../adianti-master-detail/SKILL.md) |
 
 ---
 

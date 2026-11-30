@@ -10,7 +10,7 @@ description: >
 # Skill: Estilo de Código para Campos de Formulário (Adianti)
 
 > [!NOTE]
-> Esta skill define o padrão de escrita e organização de código para a instanciação e configuração de campos de formulários (`TEntry`, `TCombo`, `TDate`, etc.) em classes `Form.php`, filtros de `List.php` e telas migradas do FormDin. Para o catálogo completo de componentes, máscaras, validações e ciclo CRUD, consulte [adianti-form](../adianti-form/SKILL.md).
+> Esta skill define o padrão de escrita e organização de código para a instanciação e configuração de campos de formulários (`TEntry`, `TCombo`, `TDate`, etc.) em classes `Form.php`, filtros de `List.php`, telas Mestre-Detalhe ([adianti-master-detail](../adianti-master-detail/SKILL.md)) e telas migradas do FormDin. Para o catálogo completo de componentes, máscaras, validações e ciclo CRUD, consulte [adianti-form](../adianti-form/SKILL.md).
 
 ## 📐 Padrões Aceitos
 
