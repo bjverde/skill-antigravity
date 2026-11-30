@@ -7,6 +7,9 @@ description: Guia completo sobre a camada de persistência do Adianti Framework 
 
 Este guia cobre a camada de persistência orientada a objetos do Adianti Framework 8 (padrões Active Record e Repository) combinada às convenções obrigatórias de Models do projeto.
 
+> [!TIP]
+> Para o guia completo de auditoria e logs do sistema (`SystemChangeLogTrait`, `slog`/`SystemSqlLogService`, `SystemRequestLogService`, `SystemAccessLogService`, `TLogger*`, dumps e painéis de monitoramento), consulte a skill dedicada [adianti-log](../adianti-log/SKILL.md).
+
 ## 📚 Referências Sob Demanda (`references/`)
 
 Leia o arquivo específico abaixo apenas quando a tarefa exigir detalhes avançados do respectivo tópico:
